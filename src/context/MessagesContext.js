@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api/admin';
+const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 
 const MessagesContext = createContext({
   unreadCount: 0,
@@ -21,7 +21,7 @@ export const MessagesProvider = ({ children }) => {
         return;
       }
 
-      const response = await fetch(`${API_URL}/contact-messages/unread-count`, {
+      const response = await fetch(`${API_URL}/api/admin/contact-messages/unread-count`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'

@@ -3,7 +3,7 @@ import './Messages.css';
 import { MdEmail, MdMarkEmailUnread, MdDone, MdPending, MdFilterList, MdSearch, MdRefresh, MdDelete, MdMoreVert } from 'react-icons/md';
 import { useMessagesContext } from '../../context/MessagesContext';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api/admin';
+const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 
 const STATUS_META = {
   new: {
@@ -92,7 +92,7 @@ const Messages = () => {
     setError(null);
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/contact-messages`, {
+      const response = await fetch(`${API_URL}/api/admin/contact-messages`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -192,7 +192,7 @@ const Messages = () => {
   const handleMarkAsRead = async (id) => {
     try {
       const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/contact-messages/${id}/read`, {
+      await fetch(`${API_URL}/api/admin/contact-messages/${id}/read`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -220,7 +220,7 @@ const Messages = () => {
   const handleUpdateStatus = async (id, newStatus) => {
     try {
       const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/contact-messages/${id}/status`, {
+      await fetch(`${API_URL}/api/admin/contact-messages/${id}/status`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -253,7 +253,7 @@ const Messages = () => {
 
     try {
       const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/contact-messages/${id}`, {
+      await fetch(`${API_URL}/api/admin/contact-messages/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,

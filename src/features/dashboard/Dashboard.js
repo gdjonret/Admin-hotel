@@ -7,6 +7,7 @@ import '../../components/charts/pro-charts.css';
 import { getDashboardStats } from '../../api/dashboard';
 import { toast } from '../../utils/toast';
 import eventBus, { EVENTS } from '../../utils/eventBus';
+import http from '../../api/http';
 import { 
   MdCalendarToday, 
   MdHotel, 
@@ -86,36 +87,22 @@ const Dashboard = () => {
     setProcessingCheckout(prev => new Set(prev).add(bookingId));
     
     try {
-      const response = await fetch(`http://localhost:8080/api/admin/bookings/${bookingId}/check-out`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({})
-      });
+      const response = await http.post(`/api/admin/bookings/${bookingId}/check-out`, {});
       
-      if (response.ok) {
-        toast.success('Guest checked out successfully');
-        // Refresh alerts and stats
-        const fetchAlerts = async () => {
-          try {
-            const response = await fetch('http://localhost:8080/api/admin/dashboard/alerts');
-            if (response.ok) {
-              const data = await response.json();
-              setAlerts(data);
-            }
-          } catch (error) {
-            console.error('Error refreshing alerts:', error);
-          }
-        };
-        fetchAlerts();
-        
-        // Trigger event to refresh stats
-        eventBus.emit(EVENTS.GUEST_CHECKED_OUT);
-      } else {
-        const errorText = await response.text();
-        toast.error(`Failed to checkout: ${errorText}`);
-      }
+      toast.success('Guest checked out successfully');
+      // Refresh alerts and stats
+      const fetchAlerts = async () => {
+        try {
+          const response = await http.get('/api/admin/dashboard/alerts');
+          setAlerts(response.data);
+        } catch (error) {
+          console.error('Error refreshing alerts:', error);
+        }
+      };
+      fetchAlerts();
+      
+      // Trigger event to refresh stats
+      eventBus.emit(EVENTS.GUEST_CHECKED_OUT);
     } catch (error) {
       console.error('Error checking out guest:', error);
       toast.error('Failed to checkout guest');
@@ -172,25 +159,14 @@ const Dashboard = () => {
       try {
         setScheduleLoading(true);
         const [arrivalsRes, departuresRes, pendingRes] = await Promise.all([
-          fetch('http://localhost:8080/api/admin/dashboard/todays-arrivals'),
-          fetch('http://localhost:8080/api/admin/dashboard/todays-departures'),
-          fetch('http://localhost:8080/api/admin/dashboard/pending-bookings')
+          http.get('/api/admin/dashboard/todays-arrivals'),
+          http.get('/api/admin/dashboard/todays-departures'),
+          http.get('/api/admin/dashboard/pending-bookings')
         ]);
         
-        if (arrivalsRes.ok) {
-          const arrivalsData = await arrivalsRes.json();
-          setArrivals(arrivalsData);
-        }
-        
-        if (departuresRes.ok) {
-          const departuresData = await departuresRes.json();
-          setDepartures(departuresData);
-        }
-        
-        if (pendingRes.ok) {
-          const pendingData = await pendingRes.json();
-          setPendingBookings(pendingData);
-        }
+        setArrivals(arrivalsRes.data);
+        setDepartures(departuresRes.data);
+        setPendingBookings(pendingRes.data);
       } catch (error) {
         console.error('Error fetching schedule:', error);
       } finally {
@@ -209,12 +185,8 @@ const Dashboard = () => {
     const fetchAlerts = async () => {
       try {
         setAlertsLoading(true);
-        const response = await fetch('http://localhost:8080/api/admin/dashboard/alerts');
-        
-        if (response.ok) {
-          const alertsData = await response.json();
-          setAlerts(alertsData);
-        }
+        const response = await http.get('/api/admin/dashboard/alerts');
+        setAlerts(response.data);
       } catch (error) {
         console.error('Error fetching alerts:', error);
       } finally {
@@ -234,12 +206,8 @@ const Dashboard = () => {
       try {
         setActivityLoading(true);
         const limit = showAllActivity ? 50 : 10;
-        const response = await fetch(`http://localhost:8080/api/admin/dashboard/recent-activity?limit=${limit}`);
-        
-        if (response.ok) {
-          const activityData = await response.json();
-          setRecentActivity(activityData);
-        }
+        const response = await http.get(`/api/admin/dashboard/recent-activity?limit=${limit}`);
+        setRecentActivity(response.data);
       } catch (error) {
         console.error('Error fetching recent activity:', error);
       } finally {
