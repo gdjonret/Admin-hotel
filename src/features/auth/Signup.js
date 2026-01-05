@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { MdClose } from 'react-icons/md';
+import http from '../../api/http';
 import './auth.css';
 
 const Signup = () => {
@@ -36,7 +37,7 @@ const Signup = () => {
       // Extract username from email (part before @)
       const username = formData.email.split('@')[0];
       
-      await axios.post('http://localhost:8080/api/auth/register', {
+      await http.post('/api/auth/register', {
         username: username,
         email: formData.email,
         password: formData.password,

@@ -11,7 +11,7 @@ import {
   Cell
 } from 'recharts';
 import { MdWarning } from 'react-icons/md';
-import axios from 'axios';
+import http from '../../api/http';
 
 const RoomStatsPieChart = () => {
   const [dailyData, setDailyData] = useState([]);
@@ -24,7 +24,7 @@ const RoomStatsPieChart = () => {
     const fetchDailyOccupancy = async () => {
       try {
         setError(null);
-        const response = await axios.get('http://localhost:8080/api/admin/dashboard/daily-occupancy');
+        const response = await http.get('/api/admin/dashboard/daily-occupancy');
         
         // Validate response data
         if (Array.isArray(response.data) && response.data.length > 0) {

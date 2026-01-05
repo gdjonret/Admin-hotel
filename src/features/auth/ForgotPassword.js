@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import http from '../../api/http';
 import './auth.css';
 
 const ForgotPassword = () => {
@@ -16,7 +17,7 @@ const ForgotPassword = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:8080/api/auth/forgot-password', { email });
+      const response = await http.post('/api/auth/forgot-password', { email });
       setSuccess(response.data || 'Un email de réinitialisation a été envoyé à votre adresse.');
       setEmail('');
     } catch (err) {

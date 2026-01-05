@@ -10,7 +10,7 @@ import {
   ReferenceLine
 } from 'recharts';
 import { MdTrendingUp, MdTrendingDown, MdWarning } from 'react-icons/md';
-import axios from 'axios';
+import http from '../../api/http';
 
 const ReservationStatisticChart = () => {
   const [data, setData] = useState([
@@ -30,7 +30,7 @@ const ReservationStatisticChart = () => {
     const fetchWeeklyData = async () => {
       try {
         setError(null);
-        const response = await axios.get('http://localhost:8080/api/admin/dashboard/weekly-stats');
+        const response = await http.get('/api/admin/dashboard/weekly-stats');
         
         // Validate response data
         if (Array.isArray(response.data) && response.data.length > 0) {

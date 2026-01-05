@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { MdVisibility, MdVisibilityOff, MdClose } from 'react-icons/md';
+import http from '../../api/http';
 import './auth.css';
 
 const Login = () => {
@@ -20,7 +21,7 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:8080/api/auth/login', formData);
+      const response = await http.post('/api/auth/login', formData);
       
       // Store token and user info
       localStorage.setItem('token', response.data.token);
