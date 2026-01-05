@@ -3,7 +3,7 @@ import axios from 'axios';
 // Create an axios instance with default config
 // Use the backend base URL without /api/admin suffix to allow both admin and public endpoints
 const http = axios.create({
-  baseURL: process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080',
+  baseURL: process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080',
   headers: {
     'Content-Type': 'application/json',
   },
