@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './TaxManagement.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api/admin';
+const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 
 const TaxManagement = () => {
   const [taxes, setTaxes] = useState([]);
@@ -27,7 +27,7 @@ const TaxManagement = () => {
   const fetchTaxes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/taxes`, {
+      const response = await fetch(`${API_URL}/api/admin/taxes`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -47,7 +47,7 @@ const TaxManagement = () => {
   const handleToggleTax = async (id) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/taxes/${id}/toggle`, {
+      const response = await fetch(`${API_URL}/api/admin/taxes/${id}/toggle`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -68,8 +68,8 @@ const TaxManagement = () => {
     try {
       const token = localStorage.getItem('token');
       const url = editingTax 
-        ? `${API_URL}/taxes/${editingTax.id}`
-        : `${API_URL}/taxes`;
+        ? `${API_URL}/api/admin/taxes/${editingTax.id}`
+        : `${API_URL}/api/admin/taxes`;
       
       const method = editingTax ? 'PUT' : 'POST';
       
@@ -126,7 +126,7 @@ const TaxManagement = () => {
     
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/taxes/${id}`, {
+      const response = await fetch(`${API_URL}/api/admin/taxes/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

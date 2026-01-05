@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import http from '../../api/http';
 import './reports-new.css';
 import {
   LineChart, Line, BarChart, Bar, AreaChart, Area,
@@ -8,7 +10,6 @@ import {
   MdTrendingUp, MdTrendingDown, MdDownload, MdDateRange, 
   MdAttachMoney, MdPeople, MdHotel, MdAssessment, MdCalendarToday
 } from 'react-icons/md';
-import axios from 'axios';
 
 // French translations
 const TRANSLATIONS = {
@@ -182,7 +183,7 @@ const Reports = () => {
       const endDateStr = formatDate(end);
       
       // Call real backend API
-      const response = await axios.get(`http://localhost:8080/api/admin/reports/${reportType}`, {
+      const response = await http.get(`/api/admin/reports/${reportType}`, {
         params: {
           startDate: startDateStr,
           endDate: endDateStr

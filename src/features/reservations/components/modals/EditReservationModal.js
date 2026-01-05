@@ -1,5 +1,6 @@
 // src/components/reservations/modals/EditReservationModal.js
 import React, { useState, useEffect, forwardRef } from "react";
+import http from '../../../../api/http';
 import { createPortal } from "react-dom";
 import { Button, Stack, IconButton } from "@mui/material";
 import { MdClose, MdPerson, MdPhone, MdEmail, MdHome, MdCalendarToday, MdPeople, MdPayment, MdComment } from "react-icons/md";
@@ -58,9 +59,8 @@ export default function EditReservationModal({ open, reservation, onClose, onSav
     // Fetch room types from backend
     const fetchRoomTypes = async () => {
       try {
-        const response = await fetch('http://localhost:8080/api/admin/room-types');
-        const data = await response.json();
-        setRoomTypes(data.filter(rt => rt.active)); // Only show active room types
+        const response = await http.get('/api/admin/room-types');
+        setRoomTypes(response.data.filter(rt => rt.active)); // Only show active room types
       } catch (error) {
         console.error('Error fetching room types:', error);
         // Fallback to hardcoded values if API fails
