@@ -20,6 +20,7 @@ import GuestContactInfo from "../../../../components/common/GuestContactInfo";
 import { useRooms } from "../../../../context/RoomContext";
 import { useTaxCalculation } from "../../../../hooks/useTaxCalculation";
 import eventBus, { EVENTS } from "../../../../utils/eventBus";
+import http from "../../../../api/http";
 
 /**
  * Props:
@@ -610,15 +611,11 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                             }
                             
                             // Assign the room via API (backend will check availability atomically)
-                            const assignResponse = await fetch(`/api/admin/bookings/${reservation.id}/assign-room`, {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ roomId: room.id })
-                            });
-                            
-                            if (!assignResponse.ok) {
-                              const errorText = await assignResponse.text();
-                              setErr(errorText || 'Échec de l\'attribution de la chambre');
+                            try {
+                              await http.post(`/api/admin/bookings/${reservation.id}/assign-room`, { roomId: room.id });
+                            } catch (error) {
+                              const errorText = error.response?.data?.message || error.message || 'Échec de l\'attribution de la chambre';
+                              setErr(errorText);
                               setRoomUpdateMessage('');
                               return;
                             }

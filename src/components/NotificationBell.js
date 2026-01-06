@@ -10,7 +10,7 @@ import {
 } from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 
-const API = "http://localhost:5000";
+const API = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || "http://localhost:8080";
 
 export default function NotificationBell() {
   const [anchorEl, setAnchorEl] = useState(null);
