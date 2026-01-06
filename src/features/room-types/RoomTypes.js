@@ -216,7 +216,7 @@ const RoomTypes = forwardRef((props, ref) => {
       
       const existingImages = (imageUrls || []).map((url, index) => ({
         id: Date.now() + index,
-        url: url,
+        url: toAbsoluteImageUrl(url),
         name: `Image ${index + 1}`,
         existing: true
       }));
@@ -313,7 +313,9 @@ const RoomTypes = forwardRef((props, ref) => {
       // Check if this is an existing image (has a server URL, not a data URL)
       if (image.existing || (image.url && image.url.startsWith('http'))) {
         console.log('✅ DEBUG: Using existing image URL:', image.url);
-        uploadedUrls.push(image.url);
+        // Convert absolute URL back to relative path for database storage
+        const relativeUrl = image.url.replace(BACKEND_URL, '');
+        uploadedUrls.push(relativeUrl);
       } 
       // Check if this is a new image with a file object
       else if (image.file) {
