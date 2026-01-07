@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MdNotifications, MdClose } from 'react-icons/md';
-import axios from 'axios';
+import http from '../api/http';
 import '../styles/shared/notifications.css';
-
-const BACKEND_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 
 const NotificationCenter = () => {
   const [notifications, setNotifications] = useState([]);
@@ -16,7 +14,7 @@ const NotificationCenter = () => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${BACKEND_URL}/api/admin/notifications`);
+      const response = await http.get('/api/admin/notifications');
       setNotifications(response.data);
       
       // Count unread
@@ -53,7 +51,7 @@ const NotificationCenter = () => {
   // Mark notification as read
   const markAsRead = async (id) => {
     try {
-      await axios.put(`${BACKEND_URL}/api/admin/notifications/${id}/read`);
+      await http.put(`/api/admin/notifications/${id}/read`);
       setNotifications(prev =>
         prev.map(n => n.id === id ? { ...n, isRead: true } : n)
       );
@@ -66,7 +64,7 @@ const NotificationCenter = () => {
   // Mark all as read
   const markAllAsRead = async () => {
     try {
-      await axios.put(`${BACKEND_URL}/api/admin/notifications/read-all`);
+      await http.put(`/api/admin/notifications/read-all`);
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
       setUnreadCount(0);
     } catch (error) {
@@ -77,7 +75,7 @@ const NotificationCenter = () => {
   // Delete notification
   const deleteNotification = async (id) => {
     try {
-      await axios.delete(`${BACKEND_URL}/api/admin/notifications/${id}`);
+      await http.delete(`/api/admin/notifications/${id}`);
       setNotifications(prev => prev.filter(n => n.id !== id));
       fetchNotifications(); // Refresh count
     } catch (error) {
