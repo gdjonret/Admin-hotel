@@ -181,7 +181,9 @@ const Guests = () => {
       lastName: '',
       email: '',
       phone: '',
-      address: ''
+      city: '',
+      zipCode: '',
+      country: ''
     });
     setIsAddModalOpen(true);
   };
@@ -194,7 +196,9 @@ const Guests = () => {
       lastName: guest.lastName || guest.name?.split(' ').slice(1).join(' ') || '',
       email: guest.email,
       phone: guest.phone,
-      address: guest.address
+      city: guest.city || '',
+      zipCode: guest.zipCode || '',
+      country: guest.country || ''
     });
     setIsEditModalOpen(true);
   };
@@ -358,7 +362,9 @@ const Guests = () => {
         lastName: formData.lastName,
         email: formData.email,
         phone: formData.phone,
-        address: formData.address
+        city: formData.city,
+        zipCode: formData.zipCode,
+        country: formData.country
       };
       
       await createGuest(guestData);
@@ -396,7 +402,9 @@ const Guests = () => {
         lastName: formData.lastName,
         email: formData.email,
         phone: formData.phone,
-        address: formData.address
+        city: formData.city,
+        zipCode: formData.zipCode,
+        country: formData.country
       };
       
       await updateGuest(currentGuest.id, guestData);
