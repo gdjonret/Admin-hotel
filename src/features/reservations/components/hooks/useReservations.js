@@ -41,6 +41,7 @@ export function useReservations(today, initialTab = 'Pending') {
     
     try {
       setLoading(true);
+      setReservations([]); // Clear old data immediately to prevent flash
       setLastFetchedTab(tab);
       const data = await getReservationsByTab(tab);
         
