@@ -209,6 +209,14 @@ export default function ViewReservationModal({
   // Handle both specialRequest (frontend) and specialRequests (backend) field names
   const displaySpecialRequest = specialRequest || specialRequests;
   
+  // Debug: Log special request data
+  console.log('🔍 Special Request Debug:', {
+    specialRequest,
+    specialRequests,
+    displaySpecialRequest,
+    currentReservation
+  });
+  
   // Use bookingReference if reference is not available
   const displayReference = reference || bookingReference;
   
@@ -357,10 +365,10 @@ export default function ViewReservationModal({
             {/* Contact & Address Information */}
             <GuestContactSection reservation={currentReservation} email={email} phone={phone} />
             
-            {displaySpecialRequest && (
+            {displaySpecialRequest && displaySpecialRequest.trim() && (
               <div className="section">
                 <h2>Demandes Spéciales</h2>
-                <p className="muted">{displaySpecialRequest}</p>
+                <p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{displaySpecialRequest}</p>
               </div>
             )}
           </div>
