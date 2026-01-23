@@ -192,6 +192,7 @@ export default function ViewReservationModal({
     paymentMethod,
     paymentStatus,
     specialRequest,
+    specialRequests,
     balance,
     createdAt,
     confirmedAt,
@@ -353,10 +354,10 @@ export default function ViewReservationModal({
             {/* Contact & Address Information */}
             <GuestContactSection reservation={currentReservation} email={email} phone={phone} />
             
-            {specialRequest && (
+            {(specialRequests || specialRequest) && (
               <div className="section">
                 <h2>Demandes Spéciales</h2>
-                <p className="muted">{specialRequest}</p>
+                <p className="muted">{specialRequests || specialRequest}</p>
               </div>
             )}
           </div>
