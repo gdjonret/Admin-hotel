@@ -28,11 +28,9 @@ export default function ReceiptModal({ open, reservation, onClose }) {
     totalPrice,
     finalTotalPrice,
     priceBeforeTax,
-    taxAmount,
     taxBreakdown,
     amountPaid,
     paymentMethod,
-    paymentStatus,
     currency = "FCFA",
     chargesJson,
     actualCheckInDate,
@@ -111,10 +109,6 @@ export default function ReceiptModal({ open, reservation, onClose }) {
 
   const formatMoney = (amount) => {
     return `${Number(amount || 0).toLocaleString('fr-FR')} ${currency}`;
-  };
-
-  const handlePrint = () => {
-    window.print();
   };
 
   const today = new Date().toLocaleDateString('fr-FR', {

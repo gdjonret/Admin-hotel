@@ -1,6 +1,6 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import axios from 'axios';
-import { MdAdd, MdRefresh, MdEdit, MdDelete, MdSave, MdClose, MdMoreVert, MdSearch } from 'react-icons/md';
+import { MdAdd, MdEdit, MdDelete, MdSave, MdClose, MdMoreVert } from 'react-icons/md';
 import { Button } from '@mui/material';
 import ImageUploader from './components/ImageUploader';
 import BookNowPreview from './components/BookNowPreview';
@@ -75,7 +75,6 @@ const RoomTypes = forwardRef((props, ref) => {
   // ADDED: Validation and UI state
   const [fieldErrors, setFieldErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
-  const [activeBookingsCount, setActiveBookingsCount] = useState(0);
 
   // Fetch room types
   useEffect(() => {
@@ -102,6 +101,7 @@ const RoomTypes = forwardRef((props, ref) => {
       document.addEventListener('keydown', handleKeyboard);
       return () => document.removeEventListener('keydown', handleKeyboard);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, isSubmitting]);
 
   // ADDED: Real-time validation
