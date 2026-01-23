@@ -83,7 +83,7 @@ export const COMMON_AMENITIES = [
   'Douche'
 ];
 
-const defaultAmenitiesConfig = {
+export default {
   DEFAULT_AMENITIES,
   DEFAULT_QUICK_EQUIPMENT,
   DEFAULT_QUICK_AMENITIES,
@@ -93,5 +93,3 @@ const defaultAmenitiesConfig = {
   COMMON_EQUIPMENT,
   COMMON_AMENITIES
 };
-
-export default defaultAmenitiesConfig;
