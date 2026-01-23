@@ -192,6 +192,7 @@ export default function ViewReservationModal({
     paymentMethod,
     paymentStatus,
     specialRequest,
+    specialRequests,
     balance,
     createdAt,
     confirmedAt,
@@ -204,6 +205,9 @@ export default function ViewReservationModal({
     totalPrice,
     amountPaid,
   } = currentReservation;
+  
+  // Handle both specialRequest (frontend) and specialRequests (backend) field names
+  const displaySpecialRequest = specialRequest || specialRequests;
   
   // Use bookingReference if reference is not available
   const displayReference = reference || bookingReference;
@@ -353,10 +357,10 @@ export default function ViewReservationModal({
             {/* Contact & Address Information */}
             <GuestContactSection reservation={currentReservation} email={email} phone={phone} />
             
-            {specialRequest && (
+            {displaySpecialRequest && (
               <div className="section">
                 <h2>Demandes Spéciales</h2>
-                <p className="muted">{specialRequest}</p>
+                <p className="muted">{displaySpecialRequest}</p>
               </div>
             )}
           </div>
