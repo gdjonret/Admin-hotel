@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useRef, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import './components/rooms.css';
@@ -8,6 +8,7 @@ import '../../styles/shared/modern-modal.css';
 import '../../styles/shared/status-badge.css';
 import './components/roomStyles.css';
 import { MdClose, MdEdit, MdVisibility, MdDelete } from 'react-icons/md';
+import { Button } from '@mui/material';
 import MenuPortal from '../../components/MenuPortal';
 import Pagination from '../../components/common/Pagination';
 import ActionMenuButton from '../../components/common/ActionMenuButton';
@@ -135,6 +136,22 @@ const Rooms = forwardRef((props, ref) => {
     }));
   };
   
+  const handleCapacityChange = (e) => {
+    const value = parseInt(e.target.value) || 1;
+    setCurrentRoom(prev => ({
+      ...prev,
+      capacity: value
+    }));
+  };
+  
+  const handlePriceChange = (e) => {
+    const value = parseInt(e.target.value) || 0;
+    setCurrentRoom(prev => ({
+      ...prev,
+      price: value
+    }));
+  };
+  
   const handleRoomNumberChange = (e) => {
     const value = e.target.value;
     setCurrentRoom(prev => ({
@@ -142,6 +159,15 @@ const Rooms = forwardRef((props, ref) => {
       number: value,
       // For new rooms, also update id to match the number
       ...(isNewRoom && { id: parseInt(value) || 0 })
+    }));
+  };
+  
+  const handleAmenitiesChange = (e) => {
+    const value = e.target.value;
+    const amenitiesList = value.split(',').map(item => item.trim()).filter(item => item !== '');
+    setCurrentRoom(prev => ({
+      ...prev,
+      amenities: amenitiesList
     }));
   };
   

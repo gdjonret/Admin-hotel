@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { MdImage, MdClose, MdEdit, MdAdd, MdDelete } from 'react-icons/md';
+import { MdImage, MdClose, MdEdit, MdAdd, MdDragIndicator, MdDelete } from 'react-icons/md';
 import './ImageUploader.css';
 
 const ImageUploader = ({ images = [], onChange, maxImages = 10 }) => {
@@ -28,7 +28,7 @@ const ImageUploader = ({ images = [], onChange, maxImages = 10 }) => {
 
     const files = Array.from(e.dataTransfer.files);
     handleFiles(files);
-  }, []);
+  }, [images]);
 
   const handleFileSelect = (e) => {
     const files = Array.from(e.target.files || []);
@@ -192,6 +192,16 @@ const ImageUploader = ({ images = [], onChange, maxImages = 10 }) => {
 
   const removeImage = (imageId) => {
     onChange(images.filter(img => img.id !== imageId));
+  };
+
+  const setAsFeatured = (imageId) => {
+    const reordered = [...images];
+    const index = reordered.findIndex(img => img.id === imageId);
+    if (index > 0) {
+      const [featured] = reordered.splice(index, 1);
+      reordered.unshift(featured);
+      onChange(reordered);
+    }
   };
 
   const openFileDialog = (replaceId = null) => {
