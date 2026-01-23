@@ -6,7 +6,7 @@ import '../../styles/shared/modern-table.css';
 import '../../features/reservations/components/modern-reservations-header.css';
 import '../../styles/shared/status-badge.css';
 import '../../styles/shared/modern-modal.css';
-import { MdClose, MdEdit, MdVisibility, MdDelete, MdAdd, MdPerson, MdEmail, MdPhone, MdWork, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
+import { MdEdit, MdVisibility, MdDelete, MdPerson, MdEmail, MdPhone, MdWork, MdCalendarToday, MdCheckCircle } from 'react-icons/md';
 import MenuPortal from '../../components/MenuPortal';
 import Pagination from '../../components/common/Pagination';
 import ActionMenuButton from '../../components/common/ActionMenuButton';
@@ -120,7 +120,6 @@ const STATUS_DISPLAY = {
 
 const Staff = () => {
   const [staffMembers, setStaffMembers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
@@ -151,14 +150,11 @@ const Staff = () => {
   // Fetch staff from backend
   const fetchStaff = async () => {
     try {
-      setIsLoading(true);
       const data = await getAllStaff();
       setStaffMembers(data);
     } catch (error) {
       console.error('Error fetching staff:', error);
       toast.error(TRANSLATIONS.failedToLoad);
-    } finally {
-      setIsLoading(false);
     }
   };
 

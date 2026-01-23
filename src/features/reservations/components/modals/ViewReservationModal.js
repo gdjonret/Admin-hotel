@@ -1,7 +1,7 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { MdContentCopy } from "react-icons/md";
-import { fmtNiceYmdFR, nightsBetweenYmd, fmtTime24FR } from "../../../../lib/dates";
+import { fmtNiceYmdFR, nightsBetweenYmd, isSameDayYmd, fmtTime24FR } from "../../../../lib/dates";
 import { formatRoomType, formatFCFA } from "../../../../lib/formatters";
 import { useRooms } from "../../../../context/RoomContext";
 import { fetchReservationById, getPayments } from "../../../../api/reservations";
@@ -195,6 +195,11 @@ export default function ViewReservationModal({
     specialRequests,
     balance,
     createdAt,
+    confirmedAt,
+    checkedInAt,
+    checkedOutAt,
+    cancelledAt,
+    cancellationReason,
     roomPrice,
     pricePerNight,
     totalPrice,

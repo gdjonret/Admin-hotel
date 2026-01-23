@@ -71,7 +71,7 @@ export default function AddReservationModal({ open, onClose, onSubmitSuccess }) 
       }
       document.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [onClose, open]);
+  }, [onClose]);
 
   // Early return (no portal work) if not open
   if (!open) return null;
