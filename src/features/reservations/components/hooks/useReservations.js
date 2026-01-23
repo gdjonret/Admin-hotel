@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { sortReservations } from "../utils/sort";
 import { getReservationsByTab } from '../../../../api/reservations';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
