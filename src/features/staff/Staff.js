@@ -150,14 +150,11 @@ const Staff = () => {
   // Fetch staff from backend
   const fetchStaff = async () => {
     try {
-      setIsLoading(true);
       const data = await getAllStaff();
       setStaffMembers(data);
     } catch (error) {
       console.error('Error fetching staff:', error);
       toast.error(TRANSLATIONS.failedToLoad);
-    } finally {
-      setIsLoading(false);
     }
   };
 
