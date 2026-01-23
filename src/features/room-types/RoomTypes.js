@@ -659,11 +659,6 @@ const RoomTypes = forwardRef((props, ref) => {
                       <div style={{ fontWeight: 600, color: '#0369a1' }}>
                         {formatPrice(formData.baseRate)}/nuit
                       </div>
-                      {activeBookingsCount > 0 && (
-                        <div style={{ color: '#f59e0b', fontSize: '11px', marginTop: '4px' }}>
-                          ⚠️ {activeBookingsCount} réservation(s) active(s) - le changement affecte uniquement les nouvelles réservations
-                        </div>
-                      )}
                     </div>
                   )}
                   {fieldErrors.baseRate && touchedFields.baseRate && (
