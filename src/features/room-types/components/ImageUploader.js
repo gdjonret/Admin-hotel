@@ -28,7 +28,8 @@ const ImageUploader = ({ images = [], onChange, maxImages = 10 }) => {
 
     const files = Array.from(e.dataTransfer.files);
     handleFiles(files);
-  }, [handleFiles]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images]);
 
   const handleFileSelect = (e) => {
     const files = Array.from(e.target.files || []);
