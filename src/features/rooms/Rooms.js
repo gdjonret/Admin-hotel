@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
-import axios from 'axios';
+import http from '../../api/http';
 import './components/rooms.css';
 import '../../styles/shared/modern-table.css';
 import '../../features/reservations/components/modern-reservations-header.css';
@@ -36,8 +36,8 @@ const Rooms = forwardRef((props, ref) => {
   useEffect(() => {
     const fetchRoomTypes = async () => {
       try {
-        console.log('🔍 Fetching room types from:', `${BACKEND_URL}/api/admin/room-types`);
-        const response = await axios.get(`${BACKEND_URL}/api/admin/room-types`);
+        console.log('🔍 Fetching room types from:', '/api/admin/room-types');
+        const response = await http.get('/api/admin/room-types');
         console.log('✅ Room types fetched:', response.data);
         setRoomTypes(response.data);
         
