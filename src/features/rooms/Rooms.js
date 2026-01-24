@@ -36,10 +36,18 @@ const Rooms = forwardRef((props, ref) => {
   useEffect(() => {
     const fetchRoomTypes = async () => {
       try {
+        console.log('🔍 Fetching room types from:', `${BACKEND_URL}/api/admin/room-types`);
         const response = await axios.get(`${BACKEND_URL}/api/admin/room-types`);
+        console.log('✅ Room types fetched:', response.data);
         setRoomTypes(response.data);
+        
+        if (!response.data || response.data.length === 0) {
+          console.warn('⚠️ No room types found in database. Please create room types first.');
+        }
       } catch (err) {
-        console.error('Error fetching room types:', err);
+        console.error('❌ Error fetching room types:', err);
+        console.error('Error details:', err.response?.data || err.message);
+        setRoomTypes([]); // Set empty array on error
       }
     };
     fetchRoomTypes();
