@@ -14,27 +14,28 @@ export default function GuestContactSection({ reservation, email, phone }) {
   const guestEmail = email || reservation?.guestEmail;
   const guestPhone = phone || reservation?.guestPhone;
   
-  // Only use city, zipCode, country
-  const addressParts = [reservation?.city, reservation?.zipCode, reservation?.country]
-    .filter(p => p && p.trim());
+  const city = reservation?.city;
+  const zipCode = reservation?.zipCode;
+  const country = reservation?.country;
+  
+  const hasAddress = city || zipCode || country;
 
   return (
     <>
       {/* Address Information - Always show container */}
       <div className="section">
         <h2>Address</h2>
-        <p className="muted">
-          {addressParts.length > 0 ? (
-            addressParts.map((part, i) => (
-              <React.Fragment key={i}>
-                {part}
-                {i < addressParts.length - 1 && <br />}
-              </React.Fragment>
-            ))
-          ) : (
+        {hasAddress ? (
+          <div className="muted" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            {city && <span><strong>Ville:</strong> {city}</span>}
+            {zipCode && <span><strong>Code Postal:</strong> {zipCode}</span>}
+            {country && <span><strong>Pays:</strong> {country}</span>}
+          </div>
+        ) : (
+          <p className="muted">
             <span style={{ color: '#9ca3af' }}>—</span>
-          )}
-        </p>
+          </p>
+        )}
       </div>
     </>
   );
