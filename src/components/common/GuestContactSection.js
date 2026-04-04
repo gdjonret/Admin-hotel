@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatCountry } from '../../lib/formatters';
 
 /**
  * Reusable component to display guest contact and address in section format
@@ -16,7 +17,7 @@ export default function GuestContactSection({ reservation, email, phone }) {
   
   const city = reservation?.city;
   const zipCode = reservation?.zipCode;
-  const country = reservation?.country;
+  const country = formatCountry(reservation?.country);
   
   const hasAddress = city || zipCode || country;
 

@@ -59,3 +59,68 @@ export function getShortRoomType(roomType) {
   
   return mainType.charAt(0).toUpperCase() + mainType.slice(1).toLowerCase();
 }
+
+// Format country - converts country codes to full names
+export function formatCountry(countryInput) {
+  if (!countryInput) return "";
+  
+  const input = countryInput.trim().toUpperCase();
+  
+  // Common country code mappings
+  const countryMap = {
+    'TD': 'Tchad',
+    'CHAD': 'Tchad',
+    'FR': 'France',
+    'FRANCE': 'France',
+    'CM': 'Cameroun',
+    'CAMEROON': 'Cameroun',
+    'CAMEROUN': 'Cameroun',
+    'NL': 'Pays-Bas',
+    'NETHERLANDS': 'Pays-Bas',
+    'BE': 'Belgique',
+    'BELGIUM': 'Belgique',
+    'BELGIQUE': 'Belgique',
+    'CA': 'Canada',
+    'CANADA': 'Canada',
+    'US': 'États-Unis',
+    'USA': 'États-Unis',
+    'UNITED STATES': 'États-Unis',
+    'GB': 'Royaume-Uni',
+    'UK': 'Royaume-Uni',
+    'UNITED KINGDOM': 'Royaume-Uni',
+    'DE': 'Allemagne',
+    'GERMANY': 'Allemagne',
+    'ALLEMAGNE': 'Allemagne',
+    'IT': 'Italie',
+    'ITALY': 'Italie',
+    'ITALIE': 'Italie',
+    'ES': 'Espagne',
+    'SPAIN': 'Espagne',
+    'ESPAGNE': 'Espagne',
+    'SN': 'Sénégal',
+    'SENEGAL': 'Sénégal',
+    'SÉNÉGAL': 'Sénégal',
+    'CI': 'Côte d\'Ivoire',
+    'IVORY COAST': 'Côte d\'Ivoire',
+    'BF': 'Burkina Faso',
+    'BURKINA FASO': 'Burkina Faso',
+    'ML': 'Mali',
+    'MALI': 'Mali',
+    'NE': 'Niger',
+    'NIGER': 'Niger',
+    'NG': 'Nigéria',
+    'NIGERIA': 'Nigéria',
+    'NIGÉRIA': 'Nigéria',
+    'GA': 'Gabon',
+    'GABON': 'Gabon',
+    'CG': 'Congo',
+    'CONGO': 'Congo',
+    'CD': 'République Démocratique du Congo',
+    'DRC': 'République Démocratique du Congo',
+    'CF': 'République Centrafricaine',
+    'CAR': 'République Centrafricaine',
+  };
+  
+  // Return mapped value or original input if not found
+  return countryMap[input] || countryInput;
+}
