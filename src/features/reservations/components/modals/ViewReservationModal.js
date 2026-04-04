@@ -336,16 +336,14 @@ export default function ViewReservationModal({
                   <div className="dot"></div>
                   <div>
                     <h3>Arrivée</h3>
-                    <p>{inYmd ? fmtNiceYmdFR(inYmd) : "—"} {checkInTime ? `• ${fmtTime24FR(checkInTime)}` : ""}</p>
-                    <p className="muted">Arrivée anticipée sous réserve de disponibilité.</p>
+                    <p>{inYmd ? fmtNiceYmdFR(inYmd) : "—"}</p>
                   </div>
                 </div>
                 <div className="tl">
                   <div className="dot" style={{ background: '#10b981' }}></div>
                   <div>
                     <h3>Départ</h3>
-                    <p>{outYmd ? fmtNiceYmdFR(outYmd) : "—"} {checkOutTime ? `• ${fmtTime24FR(checkOutTime)}` : ""}</p>
-                    <p className="muted">Le départ tardif peut entraîner des frais.</p>
+                    <p>{outYmd ? fmtNiceYmdFR(outYmd) : "—"}</p>
                   </div>
                 </div>
               </div>
