@@ -30,8 +30,9 @@ export default function AssignRoomModal({ open, reservation, availableRooms = []
         typeMatches = true;
       } else {
         // Strip 'Room' suffix if present for comparison
-        const reservationType = reservation.roomType.replace(/ Room$/, '');
-        typeMatches = room.type === reservationType;
+        const reservationType = reservation.roomType.replace(/ Room$/, '').trim();
+        const roomType = room.type.replace(/ Room$/, '').trim();
+        typeMatches = roomType === reservationType;
       }
       
       return isAvailable && typeMatches;
