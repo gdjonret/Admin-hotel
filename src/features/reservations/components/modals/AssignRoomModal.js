@@ -35,9 +35,7 @@ export default function AssignRoomModal({ open, reservation, availableRooms = []
         typeMatches = roomType === reservationType;
       }
       
-      const isDeluxeUpgrade = String(room.type || '').toLowerCase().includes('deluxe')
-        && Number(room.price || 0) > Number(reservation.pricePerNight || 0);
-      return isAvailable && (typeMatches || isDeluxeUpgrade);
+      return isAvailable && typeMatches;
     });
   }, [rooms, reservation]);
   

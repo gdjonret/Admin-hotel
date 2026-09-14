@@ -44,6 +44,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const [selectedRoom, setSelectedRoom] = useState("");
   const [confirmedRoom, setConfirmedRoom] = useState(reservation?.roomNumber || "");
   const [showRoomSection, setShowRoomSection] = useState(false);
+  const [roomSelectionMode, setRoomSelectionMode] = useState("category");
   const [roomUpdateMessage, setRoomUpdateMessage] = useState("");
   const [paymentType, setPaymentType] = useState("none"); // "full", "partial", or "none"
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -99,12 +100,12 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
 
   const hotelToday = useMemo(() => todayYmdTZ("Africa/Ndjamena"), []);
 
-  // Get only available rooms from RoomContext that match the reservation type
-  const availableRoomsFromContext = useMemo(() => {
+  // Keep ordinary assignment and cross-category upgrades as separate choices.
+  const roomChoices = useMemo(() => {
     if (!reservation) return [];
     
     // Filter to only show available rooms that match the reservation type
-    return rooms.filter(room => {
+    return rooms.map(room => {
       // Check if the room is available
       const isCurrentRoom = String(room?.number ?? room?.roomNumber ?? room?.id ?? '') === String(confirmedRoom || reservation.roomNumber || '');
       const isAvailable = room.status === 'Available' || isCurrentRoom;
@@ -120,11 +121,27 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
         typeMatches = roomType === reservationType;
       }
       
-      const isDeluxeUpgrade = String(room.type || '').toLowerCase().includes('deluxe')
+      const isDeluxeUpgrade = !typeMatches
+        && String(room.type || '').toLowerCase().includes('deluxe')
         && Number(room.price || 0) > Number(reservation.pricePerNight || 0);
-      return isAvailable && (typeMatches || isDeluxeUpgrade);
-    });
+      return isAvailable && (typeMatches || isDeluxeUpgrade)
+        ? { room, typeMatches, isDeluxeUpgrade }
+        : null;
+    }).filter(Boolean);
   }, [rooms, reservation, confirmedRoom]);
+
+  const categoryRooms = useMemo(
+    () => roomChoices.filter(choice => choice.typeMatches).map(choice => choice.room),
+    [roomChoices]
+  );
+  const upgradeRooms = useMemo(
+    () => roomChoices.filter(choice => choice.isDeluxeUpgrade).map(choice => choice.room),
+    [roomChoices]
+  );
+  const availableRoomsFromContext = useMemo(
+    () => [...categoryRooms, ...upgradeRooms],
+    [categoryRooms, upgradeRooms]
+  );
   
   // Helper to normalize room number from different property names
   const getDisplayNumber = (room) =>
@@ -133,12 +150,13 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   // Get sorted available rooms (no floor grouping)
   const sortedAvailableRooms = useMemo(() => {
     if (!reservation) return [];
-    return [...availableRoomsFromContext].sort((a, b) => {
+    const roomsForMode = roomSelectionMode === 'upgrade' ? upgradeRooms : categoryRooms;
+    return [...roomsForMode].sort((a, b) => {
       const numA = parseInt(getDisplayNumber(a).replace(/\D/g, ''), 10) || 0;
       const numB = parseInt(getDisplayNumber(b).replace(/\D/g, ''), 10) || 0;
       return numA - numB;
     });
-  }, [availableRoomsFromContext, reservation]);
+  }, [categoryRooms, upgradeRooms, reservation, roomSelectionMode]);
   
   // Get room details by room number (robust to different property names)
   const getRoomById = (roomNum) => {
@@ -510,16 +528,35 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
               }
             </div>
             
-            {sortedAvailableRooms.length > 0 ? (
+            {(categoryRooms.length > 0 || upgradeRooms.length > 0) ? (
               <>
-                <button 
-                  type="button" 
-                  className="btn secondary" 
-                  onClick={() => setShowRoomSection(!showRoomSection)}
-                  style={{ marginBottom: '15px' }}
-                >
-                  {showRoomSection ? "Masquer la Sélection de Chambre" : "Sélectionner/Changer de Chambre"}
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '15px' }}>
+                  <button
+                    id="room-selection-button"
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => {
+                      setRoomSelectionMode('category');
+                      setSelectedRoom('');
+                      setShowRoomSection(showRoomSection && roomSelectionMode === 'category' ? false : true);
+                    }}
+                    disabled={categoryRooms.length === 0}
+                  >
+                    {showRoomSection && roomSelectionMode === 'category' ? "Masquer les Chambres" : "Sélectionner/Changer de Chambre"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => {
+                      setRoomSelectionMode('upgrade');
+                      setSelectedRoom('');
+                      setShowRoomSection(showRoomSection && roomSelectionMode === 'upgrade' ? false : true);
+                    }}
+                    disabled={upgradeRooms.length === 0}
+                  >
+                    {showRoomSection && roomSelectionMode === 'upgrade' ? "Masquer les Surclassements" : "Surclasser la Chambre"}
+                  </button>
+                </div>
                 
                 {showRoomSection && (
               <div className="form-section">
@@ -560,7 +597,9 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                   <div className="legend">
                     <div className="legend-item">
                       <span className="status-indicator available"></span> 
-                      Chambres {getRoomTypeLabel() !== 'Available' ? `de Type ${getRoomTypeLabel()}` : ''} Disponibles
+                      {roomSelectionMode === 'upgrade'
+                        ? 'Surclassements Deluxe disponibles'
+                        : `Chambres ${getRoomTypeLabel() !== 'Available' ? `de Type ${getRoomTypeLabel()}` : ''} disponibles`}
                     </div>
                   </div>
                   
@@ -630,7 +669,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                             
                             // Assign the room via API (backend will check availability atomically)
                             try {
-                              await http.post(`/api/admin/bookings/${reservation.id}/assign-room`, { roomId: room.id });
+                              const assignmentAction = roomSelectionMode === 'upgrade' ? 'upgrade-room' : 'assign-room';
+                              await http.post(`/api/admin/bookings/${reservation.id}/${assignmentAction}`, { roomId: room.id });
                             } catch (error) {
                               const errorText = error.response?.data?.message || error.message || 'Échec de l\'attribution de la chambre';
                               setErr(errorText);
@@ -640,7 +680,9 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                             
                             // Success - room is now assigned in database
                             setConfirmedRoom(selectedRoom);
-                            setRoomUpdateMessage(`✓ Chambre #${selectedRoom} assignée avec succès`);
+                            setRoomUpdateMessage(roomSelectionMode === 'upgrade'
+                              ? `✓ Chambre #${selectedRoom} attribuée comme surclassement`
+                              : `✓ Chambre #${selectedRoom} assignée avec succès`);
                             setTimeout(() => setRoomUpdateMessage(""), 3000);
                             setErr("");
                             
