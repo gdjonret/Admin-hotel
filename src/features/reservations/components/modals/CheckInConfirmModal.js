@@ -211,7 +211,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const checkInDate = reservation ? (reservation.checkInDate || (typeof reservation.checkIn === "string" ? reservation.checkIn.slice(0, 10) : "")) : "";
   const checkOutDate = reservation ? (reservation.checkOutDate || (typeof reservation.checkOut === "string" ? reservation.checkOut.slice(0, 10) : "")) : "";
   const reservedNights = checkInDate && checkOutDate ? nightsBetweenYmd(checkInDate, checkOutDate) || 1 : 1;
-  const actualNights = hotelToday && checkOutDate ? nightsBetweenYmd(hotelToday, checkOutDate) : reservedNights;
+  const remainingNights = hotelToday && checkOutDate ? nightsBetweenYmd(hotelToday, checkOutDate) : reservedNights;
+  const actualNights = Math.max(1, remainingNights || reservedNights);
   const isEarlyArrival = checkInDate && isBeforeYmd(hotelToday, checkInDate);
   const nights = actualNights;
   const assignedRoom = getRoomById(confirmedRoom || selectedRoom);
@@ -326,8 +327,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       setErr("Veuillez choisir le prix à appliquer au surclassement");
       return;
     }
-    if (actualNights < 1) {
-      setErr("La date d'arrivée réelle doit précéder la date de départ");
+    if (remainingNights < 0) {
+      setErr("La date d'arrivée réelle ne peut pas être postérieure à la date de départ");
       return;
     }
     
@@ -764,7 +765,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
             {isRoomUpgrade && (
               <div className="section" style={{ marginBottom: '16px' }}>
                 <h3>Prix du surclassement</h3>
-                <p className="section-description">{assignedRoom.type} #{confirmedRoom} — {fmtMoney(Number(assignedRoom.price || 0))}/nuit</p>
+                <p className="section-description">{assignedRoom.type} #{confirmedRoom || selectedRoom} — {fmtMoney(Number(assignedRoom.price || 0))}/nuit</p>
                 <label style={{ display: 'block', marginBottom: '8px' }}>
                   <input type="radio" name="upgradePrice" value="KEEP_AGREED" checked={upgradePriceChoice === 'KEEP_AGREED'} onChange={(e) => setUpgradePriceChoice(e.target.value)} />{' '}
                   Conserver le prix convenu ({fmtMoney(agreedTotal)})
