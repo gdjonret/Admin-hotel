@@ -21,7 +21,7 @@ export function sortReservations(arr, sortConfig) {
     if (B == null) return -1;
     
     // Date sorting
-    if (key === "checkIn" || key === "checkOut") {
+    if (key === "checkIn" || key === "checkOut" || key === "checkInDate" || key === "checkOutDate" || key === "createdAt" || key === "updatedAt") {
       try {
         const dateA = new Date(A);
         const dateB = new Date(B);

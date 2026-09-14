@@ -18,7 +18,7 @@ const mapTabToBackend = (tab) => {
 // Get all reservations/bookings
 export const getAllReservations = async () => {
   try {
-    const response = await http.get('/api/admin/bookings?size=1000'); // Get all bookings
+    const response = await http.get('/api/admin/bookings?size=1000&sort=createdAt,desc'); // Newest first
     return response.data.content || []; // Extract content from paginated response
   } catch (error) {
     console.error('Error fetching reservations:', error);
@@ -30,7 +30,7 @@ export const getAllReservations = async () => {
 export const getReservationsByTab = async (tab) => {
   try {
     const backendTab = mapTabToBackend(tab);
-    const response = await http.get(`/api/admin/bookings?tab=${backendTab}&size=1000`);
+    const response = await http.get(`/api/admin/bookings?tab=${backendTab}&size=1000&sort=createdAt,desc`);
     return response.data.content || [];
   } catch (error) {
     console.error('Error fetching reservations by tab:', error);

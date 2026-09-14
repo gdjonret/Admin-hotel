@@ -11,7 +11,7 @@ export function useReservations(today, initialTab = 'Pending') {
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: "ascending" });
+  const [sortConfig, setSortConfig] = useState({ key: "createdAt", direction: "descending" });
   const [currentTab, setCurrentTab] = useState(initialTab);
   const [lastFetchedTab, setLastFetchedTab] = useState(null);
   
