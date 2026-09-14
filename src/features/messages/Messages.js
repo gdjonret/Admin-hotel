@@ -75,6 +75,15 @@ const formatFullDate = (dateString) => {
   });
 };
 
+const buildGmailComposeUrl = (email, subject = '') => {
+  const gmailUrl = new URL('https://mail.google.com/mail/');
+  gmailUrl.searchParams.set('view', 'cm');
+  gmailUrl.searchParams.set('fs', '1');
+  gmailUrl.searchParams.set('to', email || '');
+  if (subject) gmailUrl.searchParams.set('su', `Re: ${subject}`);
+  return gmailUrl.toString();
+};
+
 const Messages = () => {
   const [messages, setMessages] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -409,7 +418,12 @@ const Messages = () => {
                       </div>
                       <div>
                         <h2>{selectedMessage.sender}</h2>
-                        <a className="detail-email" href={`mailto:${selectedMessage.senderEmail}`}>
+                        <a
+                          className="detail-email"
+                          href={buildGmailComposeUrl(selectedMessage.senderEmail)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
                           {selectedMessage.senderEmail}
                         </a>
                       </div>
@@ -456,7 +470,11 @@ const Messages = () => {
                       <button
                         type="button"
                         className="message-action primary"
-                        onClick={() => window.open(`mailto:${selectedMessage.senderEmail}?subject=Re: ${selectedMessage.subject}`, '_blank')}
+                        onClick={() => window.open(
+                          buildGmailComposeUrl(selectedMessage.senderEmail, selectedMessage.subject),
+                          '_blank',
+                          'noopener,noreferrer'
+                        )}
                       >
                         Répondre par email
                       </button>
