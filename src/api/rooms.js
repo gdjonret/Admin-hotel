@@ -21,7 +21,7 @@ export const getAllRooms = async () => {
         roomTypeId: room.roomTypeId,
         type: roomType?.name || 'Unknown',
         capacity: roomType?.capacity || 2,  // Get capacity from room type
-        price: roomType?.baseRate || 0,  // Get price from room type
+        price: room.pricePerNight ?? roomType?.baseRate ?? 0,
         status: mapRoomStatus(room.status),
         amenities: getAmenitiesFromRoomType(roomType)
       };
@@ -86,7 +86,7 @@ export const getRoomById = async (roomId) => {
       id: room.id,
       type: roomType?.name || 'Unknown',
       capacity: roomType?.capacity || 2,  // Get capacity from room type
-      price: roomType?.baseRate || 0,  // Get price from room type
+      price: room.pricePerNight ?? roomType?.baseRate ?? 0,
       status: mapRoomStatus(room.status),
       amenities: getAmenitiesFromRoomType(roomType),
       number: room.number,

@@ -45,6 +45,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const [confirmedRoom, setConfirmedRoom] = useState(reservation?.roomNumber || "");
   const [showRoomSection, setShowRoomSection] = useState(false);
   const [roomSelectionMode, setRoomSelectionMode] = useState("category");
+  const [availableRoomIds, setAvailableRoomIds] = useState(null);
+  const [assigningRoom, setAssigningRoom] = useState(false);
   const [roomUpdateMessage, setRoomUpdateMessage] = useState("");
   const [paymentType, setPaymentType] = useState("none"); // "full", "partial", or "none"
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -100,6 +102,26 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
 
   const hotelToday = useMemo(() => todayYmdTZ("Africa/Ndjamena"), []);
 
+  useEffect(() => {
+    const checkIn = reservation?.checkInDate || reservation?.checkIn?.slice?.(0, 10);
+    const checkOut = reservation?.checkOutDate || reservation?.checkOut?.slice?.(0, 10);
+    if (!checkIn || !checkOut) return;
+    let active = true;
+    setAvailableRoomIds(null);
+    http.get('/api/admin/rooms/available', {
+      params: { checkInDate: checkIn, checkOutDate: checkOut, excludeBookingId: reservation.id }
+    }).then(({ data }) => {
+      if (active) setAvailableRoomIds(new Set((data || []).map(room => String(room.id))));
+    }).catch((error) => {
+      if (active) {
+        setAvailableRoomIds(new Set());
+        const body = error.response?.data;
+        setErr(typeof body === 'string' ? body : body?.message || 'Impossible de charger les chambres disponibles.');
+      }
+    });
+    return () => { active = false; };
+  }, [reservation]);
+
   // Keep ordinary assignment and cross-category upgrades as separate choices.
   const roomChoices = useMemo(() => {
     if (!reservation) return [];
@@ -107,8 +129,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
     // Filter to only show available rooms that match the reservation type
     return rooms.map(room => {
       // Check if the room is available
-      const isCurrentRoom = String(room?.number ?? room?.roomNumber ?? room?.id ?? '') === String(confirmedRoom || reservation.roomNumber || '');
-      const isAvailable = room.status === 'Available' || isCurrentRoom;
+      const isAvailable = availableRoomIds?.has(String(room.id));
       
       // Handle room type comparison with or without 'Room' suffix
       let typeMatches = false;
@@ -116,26 +137,27 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
         typeMatches = true;
       } else {
         // Strip 'Room' suffix if present for comparison
-        const reservationType = reservation.roomType.replace(/ Room$/, '').trim();
-        const roomType = room.type.replace(/ Room$/, '').trim();
-        typeMatches = roomType === reservationType;
+        const reservationType = String(reservation.roomType).replace(/ room$/i, '').trim().toLowerCase();
+        const roomType = String(room.type || '').replace(/ room$/i, '').trim().toLowerCase();
+        typeMatches = reservation.roomTypeId != null && room.roomTypeId != null
+          ? Number(room.roomTypeId) === Number(reservation.roomTypeId)
+          : roomType === reservationType;
       }
       
-      const isDeluxeUpgrade = !typeMatches
-        && String(room.type || '').toLowerCase().includes('deluxe')
+      const isUpgrade = !typeMatches
         && Number(room.price || 0) > Number(reservation.pricePerNight || 0);
-      return isAvailable && (typeMatches || isDeluxeUpgrade)
-        ? { room, typeMatches, isDeluxeUpgrade }
+      return isAvailable && (typeMatches || isUpgrade)
+        ? { room, typeMatches, isUpgrade }
         : null;
     }).filter(Boolean);
-  }, [rooms, reservation, confirmedRoom]);
+  }, [rooms, reservation, confirmedRoom, availableRoomIds]);
 
   const categoryRooms = useMemo(
     () => roomChoices.filter(choice => choice.typeMatches).map(choice => choice.room),
     [roomChoices]
   );
   const upgradeRooms = useMemo(
-    () => roomChoices.filter(choice => choice.isDeluxeUpgrade).map(choice => choice.room),
+    () => roomChoices.filter(choice => choice.isUpgrade).map(choice => choice.room),
     [roomChoices]
   );
   const availableRoomsFromContext = useMemo(
@@ -189,9 +211,9 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const checkInDate = reservation ? (reservation.checkInDate || (typeof reservation.checkIn === "string" ? reservation.checkIn.slice(0, 10) : "")) : "";
   const checkOutDate = reservation ? (reservation.checkOutDate || (typeof reservation.checkOut === "string" ? reservation.checkOut.slice(0, 10) : "")) : "";
   const reservedNights = checkInDate && checkOutDate ? nightsBetweenYmd(checkInDate, checkOutDate) || 1 : 1;
-  const actualNights = hotelToday && checkOutDate ? nightsBetweenYmd(hotelToday, checkOutDate) || 1 : reservedNights;
+  const actualNights = hotelToday && checkOutDate ? nightsBetweenYmd(hotelToday, checkOutDate) : reservedNights;
   const isEarlyArrival = checkInDate && isBeforeYmd(hotelToday, checkInDate);
-  const nights = isEarlyArrival ? actualNights : reservedNights;
+  const nights = actualNights;
   const assignedRoom = getRoomById(confirmedRoom || selectedRoom);
   const isRoomUpgrade = Boolean(assignedRoom && reservation.roomType
     && String(assignedRoom.type || '').replace(/ Room$/, '').trim() !== String(reservation.roomType).replace(/ Room$/, '').trim());
@@ -205,6 +227,12 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const agreedTotal = Number(reservation.totalPrice || calculatedTotal);
   const grandTotal = isRoomUpgrade && upgradePriceChoice === 'KEEP_AGREED' ? agreedTotal : calculatedTotal;
   const balanceDue = Math.max(0, grandTotal - depositPaid);
+
+  useEffect(() => {
+    if (paymentType === 'full') {
+      setPaymentAmount(balanceDue);
+    }
+  }, [balanceDue, paymentType]);
   
   // Calculate real-time totals including current payment
   const currentPaymentAmount = paymentType === 'none' ? 0 : (paymentAmount || 0);
@@ -298,6 +326,10 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       setErr("Veuillez choisir le prix à appliquer au surclassement");
       return;
     }
+    if (actualNights < 1) {
+      setErr("La date d'arrivée réelle doit précéder la date de départ");
+      return;
+    }
     
     // FIXED: Validate payment amount doesn't exceed balance due
     if (paymentType === 'partial') {
@@ -378,9 +410,11 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       onClose?.();
     } catch (error) {
       console.error('Error during check-in:', error);
-      const errorMsg = error?.response?.data?.message || error?.message || 'Unknown error occurred';
-      setApiError(`Check-in failed: ${errorMsg}`);
-      alert(`There was an error processing the check-in. Please try again. Error: ${errorMsg}`);
+      const responseBody = error?.response?.data;
+      const errorMsg = typeof responseBody === 'string'
+        ? responseBody
+        : responseBody?.message || error?.message || "Échec de l'enregistrement";
+      setApiError(errorMsg);
     } finally {
       setSubmitting(false);
     }
@@ -598,7 +632,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                     <div className="legend-item">
                       <span className="status-indicator available"></span> 
                       {roomSelectionMode === 'upgrade'
-                        ? 'Surclassements Deluxe disponibles'
+                        ? 'Surclassements disponibles'
                         : `Chambres ${getRoomTypeLabel() !== 'Available' ? `de Type ${getRoomTypeLabel()}` : ''} disponibles`}
                     </div>
                   </div>
@@ -660,6 +694,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                         className="btn secondary" 
                         onClick={async () => {
                           try {
+                            setAssigningRoom(true);
                             // Get room details
                             const room = getRoomById(selectedRoom);
                             if (!room || !room.id) {
@@ -698,10 +733,13 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                           } catch (error) {
                             console.error('Room assignment error:', error);
                             setErr('Échec de l\'attribution de la chambre: ' + error.message);
+                          } finally {
+                            setAssigningRoom(false);
                           }
                         }}
+                        disabled={assigningRoom}
                       >
-                        Confirmer la Sélection de Chambre
+                        {assigningRoom ? 'Attribution en cours…' : 'Confirmer la Sélection de Chambre'}
                       </button>
                       {confirmedRoom === selectedRoom && (
                         <div className="confirmed-badge">✓ Confirmée</div>
@@ -726,7 +764,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
             {isRoomUpgrade && (
               <div className="section" style={{ marginBottom: '16px' }}>
                 <h3>Prix du surclassement</h3>
-                <p className="section-description">Chambre Deluxe #{confirmedRoom} — {fmtMoney(Number(assignedRoom.price || 0))}/nuit</p>
+                <p className="section-description">{assignedRoom.type} #{confirmedRoom} — {fmtMoney(Number(assignedRoom.price || 0))}/nuit</p>
                 <label style={{ display: 'block', marginBottom: '8px' }}>
                   <input type="radio" name="upgradePrice" value="KEEP_AGREED" checked={upgradePriceChoice === 'KEEP_AGREED'} onChange={(e) => setUpgradePriceChoice(e.target.value)} />{' '}
                   Conserver le prix convenu ({fmtMoney(agreedTotal)})
@@ -802,7 +840,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                     fontWeight: '600',
                     color: '#1f2937'
                   }}>
-                    {roomType || 'Deluxe Single'}
+                    {assignedRoom?.type || roomType || 'Chambre'}
                   </div>
                   <div style={{ 
                     fontSize: '13px', 
