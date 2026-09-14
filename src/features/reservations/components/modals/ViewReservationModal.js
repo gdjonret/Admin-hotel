@@ -280,7 +280,7 @@ export default function ViewReservationModal({
             <div className="banner-icon">⚠️</div>
             <div className="banner-content">
               <strong>Client Absent</strong>
-              <p>Ce client n'est pas arrivé pour sa réservation. La réservation a été automatiquement annulée à minuit.</p>
+              <p>Ce client n'a pas été enregistré dans les 24 heures suivant l'arrivée prévue à midi. La réservation a été automatiquement classée comme absence.</p>
             </div>
           </div>
         )}
