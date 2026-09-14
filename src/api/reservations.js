@@ -146,6 +146,7 @@ export const updateReservation = async (id, reservationData) => {
     // Throw error with user-friendly message
     const enhancedError = new Error(errorMessage);
     enhancedError.originalError = error;
+    enhancedError.response = error.response;
     throw enhancedError;
   }
 };

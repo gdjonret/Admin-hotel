@@ -353,7 +353,7 @@ const Reservations = () => {
       toast.success(`Reservation for ${updatedReservation.guestName} has been updated.`);
     } catch (error) {
       console.error('Error updating reservation:', error);
-      console.error('Error response:', error.response); // More details
+      console.error('Error response:', error.response || error.originalError?.response); // More details
       
       // Extract detailed error message
       let errorMsg = 'Failed to update reservation';
