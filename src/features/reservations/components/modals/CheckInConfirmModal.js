@@ -670,9 +670,16 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
                             // Assign the room via API (backend will check availability atomically)
                             try {
                               const assignmentAction = roomSelectionMode === 'upgrade' ? 'upgrade-room' : 'assign-room';
-                              await http.post(`/api/admin/bookings/${reservation.id}/${assignmentAction}`, { roomId: room.id });
+                              const isAlreadyAssigned = roomSelectionMode === 'category'
+                                && String(reservation.roomNumber || '') === String(selectedRoom);
+                              if (!isAlreadyAssigned) {
+                                await http.post(`/api/admin/bookings/${reservation.id}/${assignmentAction}`, { roomId: room.id });
+                              }
                             } catch (error) {
-                              const errorText = error.response?.data?.message || error.message || 'Échec de l\'attribution de la chambre';
+                              const responseBody = error.response?.data;
+                              const errorText = typeof responseBody === 'string'
+                                ? responseBody
+                                : responseBody?.message || error.message || 'Échec de l\'attribution de la chambre';
                               setErr(errorText);
                               setRoomUpdateMessage('');
                               return;

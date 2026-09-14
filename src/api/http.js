@@ -30,7 +30,16 @@ http.interceptors.response.use(
     return response;
   },
   (error) => {
-    console.error('API Error:', error);
+    const responseBody = error.response?.data;
+    const message = typeof responseBody === 'string'
+      ? responseBody
+      : responseBody?.message || error.message;
+    console.error('API Error:', {
+      status: error.response?.status,
+      method: error.config?.method?.toUpperCase(),
+      url: error.config?.url,
+      message
+    });
     return Promise.reject(error);
   }
 );

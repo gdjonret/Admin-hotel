@@ -501,7 +501,11 @@ const Reservations = () => {
       refetch();
     } catch (error) {
       console.error('Error during check-in:', error);
-      toast.error('Une erreur s\'est produite lors de l\'enregistrement. Veuillez réessayer.');
+      const responseBody = error.response?.data;
+      const errorMessage = typeof responseBody === 'string'
+        ? responseBody
+        : responseBody?.message || error.message || 'Une erreur s\'est produite lors de l\'enregistrement. Veuillez réessayer.';
+      toast.error(errorMessage);
     }
   };
 
