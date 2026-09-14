@@ -51,11 +51,12 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const [paymentStatus, setPaymentStatus] = useState("PENDING");
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [confirmationType, setConfirmationType] = useState(""); // "paid" or "unpaid"
+  const [upgradePriceChoice, setUpgradePriceChoice] = useState("KEEP_AGREED");
   const dialogRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
   
   // Calculate booking charges
-  const nightlyRate = reservation.pricePerNight || 25000;
+  const agreedNightlyRate = Number(reservation.pricePerNight || 25000);
   const depositPaid = reservation.amountPaid || 0; // Use existing amountPaid from reservation
   
   // Room assignment functionality
@@ -105,7 +106,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
     // Filter to only show available rooms that match the reservation type
     return rooms.filter(room => {
       // Check if the room is available
-      const isAvailable = room.status === 'Available';
+      const isCurrentRoom = String(room?.number ?? room?.roomNumber ?? room?.id ?? '') === String(confirmedRoom || reservation.roomNumber || '');
+      const isAvailable = room.status === 'Available' || isCurrentRoom;
       
       // Handle room type comparison with or without 'Room' suffix
       let typeMatches = false;
@@ -118,9 +120,11 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
         typeMatches = roomType === reservationType;
       }
       
-      return isAvailable && typeMatches;
+      const isDeluxeUpgrade = String(room.type || '').toLowerCase().includes('deluxe')
+        && Number(room.price || 0) > Number(reservation.pricePerNight || 0);
+      return isAvailable && (typeMatches || isDeluxeUpgrade);
     });
-  }, [rooms, reservation]);
+  }, [rooms, reservation, confirmedRoom]);
   
   // Helper to normalize room number from different property names
   const getDisplayNumber = (room) =>
@@ -170,11 +174,18 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const actualNights = hotelToday && checkOutDate ? nightsBetweenYmd(hotelToday, checkOutDate) || 1 : reservedNights;
   const isEarlyArrival = checkInDate && isBeforeYmd(hotelToday, checkInDate);
   const nights = isEarlyArrival ? actualNights : reservedNights;
+  const assignedRoom = getRoomById(confirmedRoom || selectedRoom);
+  const isRoomUpgrade = Boolean(assignedRoom && reservation.roomType
+    && String(assignedRoom.type || '').replace(/ Room$/, '').trim() !== String(reservation.roomType).replace(/ Room$/, '').trim());
+  const nightlyRate = isRoomUpgrade && upgradePriceChoice === 'ACTUAL_ROOM'
+    ? Number(assignedRoom.price || agreedNightlyRate) : agreedNightlyRate;
   const roomSubtotal = nights * nightlyRate;
   
   // Calculate taxes
   const taxBreakdown = nightlyRate && nights ? calculateTaxes(nightlyRate, nights, 0) : null;
-  const grandTotal = taxBreakdown ? taxBreakdown.grandTotal : roomSubtotal;
+  const calculatedTotal = taxBreakdown ? taxBreakdown.grandTotal : roomSubtotal;
+  const agreedTotal = Number(reservation.totalPrice || calculatedTotal);
+  const grandTotal = isRoomUpgrade && upgradePriceChoice === 'KEEP_AGREED' ? agreedTotal : calculatedTotal;
   const balanceDue = Math.max(0, grandTotal - depositPaid);
   
   // Calculate real-time totals including current payment
@@ -265,6 +276,10 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       }
       return;
     }
+    if (isRoomUpgrade && !upgradePriceChoice) {
+      setErr("Veuillez choisir le prix à appliquer au surclassement");
+      return;
+    }
     
     // FIXED: Validate payment amount doesn't exceed balance due
     if (paymentType === 'partial') {
@@ -316,10 +331,12 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
         checkInDate,       // Original reservation date
         checkInTime: getTimeString(), // "HH:mm"
         roomNumber: finalRoomNumber,
+        roomAlreadyAssigned: true,
         // NEW: Actual check-in data
         actualCheckInDate: hotelToday, // When guest actually arrived
         actualNights: nights, // Calculated actual nights
         updatedTotalPrice: grandTotal, // Actual total charged
+        upgradePriceChoice: isRoomUpgrade ? upgradePriceChoice : undefined,
         paymentMethod: paymentMethod,
         paymentStatus: paymentStatus,
         amountPaid: calculatedAmountPaid
@@ -656,6 +673,21 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
           {/* Booking Summary & Payment - Side by Side */}
           <div className="booking-summary-card">
             <h3 className="booking-summary-title">Paiement à l'Arrivée</h3>
+
+            {isRoomUpgrade && (
+              <div className="section" style={{ marginBottom: '16px' }}>
+                <h3>Prix du surclassement</h3>
+                <p className="section-description">Chambre Deluxe #{confirmedRoom} — {fmtMoney(Number(assignedRoom.price || 0))}/nuit</p>
+                <label style={{ display: 'block', marginBottom: '8px' }}>
+                  <input type="radio" name="upgradePrice" value="KEEP_AGREED" checked={upgradePriceChoice === 'KEEP_AGREED'} onChange={(e) => setUpgradePriceChoice(e.target.value)} />{' '}
+                  Conserver le prix convenu ({fmtMoney(agreedTotal)})
+                </label>
+                <label style={{ display: 'block' }}>
+                  <input type="radio" name="upgradePrice" value="ACTUAL_ROOM" checked={upgradePriceChoice === 'ACTUAL_ROOM'} onChange={(e) => setUpgradePriceChoice(e.target.value)} />{' '}
+                  Utiliser le prix réel de la chambre ({fmtMoney(calculatedTotal)})
+                </label>
+              </div>
+            )}
             
             {/* Early Arrival Notice */}
             {isEarlyArrival && (

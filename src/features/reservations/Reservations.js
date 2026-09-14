@@ -458,7 +458,7 @@ const Reservations = () => {
       const { getAllRooms } = await import('../../api/rooms');
       
       // Step 1: Assign room if roomNumber is provided
-      if (payload.roomNumber) {
+      if (payload.roomNumber && !payload.roomAlreadyAssigned) {
         try {
           // Get all rooms to find the room ID from room number
           const allRooms = await getAllRooms();
@@ -482,6 +482,7 @@ const Reservations = () => {
         actualCheckInDate: payload.actualCheckInDate,
         actualNights: payload.actualNights,
         updatedTotalPrice: payload.updatedTotalPrice,
+        upgradePriceChoice: payload.upgradePriceChoice,
         paymentMethod: payload.paymentMethod,
         paymentStatus: payload.paymentStatus,
         amountPaid: payload.amountPaid

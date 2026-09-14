@@ -245,6 +245,7 @@ export const checkInReservation = async (bookingId, checkInData) => {
           actualCheckInDate: checkInData.actualCheckInDate,
           actualNights: checkInData.actualNights,
           updatedTotalPrice: checkInData.updatedTotalPrice,
+          upgradePriceChoice: checkInData.upgradePriceChoice,
           paymentMethod: checkInData.paymentMethod,
           paymentStatus: checkInData.paymentStatus,
           amountPaid: checkInData.amountPaid
