@@ -649,6 +649,19 @@ const Reservations = () => {
     });
   };
 
+  const handleRestoreNoShow = async (reservation) => {
+    try {
+      const { restoreNoShowReservation } = await import('../../api/reservations');
+      const result = await restoreNoShowReservation(reservation.id);
+      closeMenu();
+      await refetch();
+      toast.success(result?.message || 'Réservation restaurée. Vous pouvez maintenant enregistrer le client.');
+    } catch (error) {
+      console.error('Error restoring no-show reservation:', error);
+      toast.error(error.message || 'Impossible de restaurer cette réservation.');
+    }
+  };
+
   // ---------- Render ----------
   return (
     <div className="reservations-container">
@@ -1572,6 +1585,18 @@ const Reservations = () => {
                                   <span className="keyboard-hint">E</span>
                                 </button>
                                 <div className="menu-divider"></div>
+                                {reservation.status === 'NO_SHOW' && (
+                                  <button
+                                    onClick={() => handleAction(() => handleRestoreNoShow(reservation), 'restore')}
+                                    disabled={isActionLoading('restore')}
+                                    role="menuitem"
+                                    tabIndex={-1}
+                                  >
+                                    <span aria-hidden="true">↻</span>
+                                    <span>Restaurer la réservation</span>
+                                    {isActionLoading('restore') && <span className="keyboard-hint">...</span>}
+                                  </button>
+                                )}
                                 <button 
                                   className="cancel-option" 
                                   onClick={() => handleAction(() => handleCancelReservation(reservation), 'cancel')}

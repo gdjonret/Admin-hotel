@@ -194,6 +194,19 @@ export const confirmReservation = async (id) => {
   }
 };
 
+// Restore a recent automatic no-show so reception can complete normal check-in
+export const restoreNoShowReservation = async (id) => {
+  try {
+    const response = await http.post(`/api/admin/bookings/${id}/restore-no-show`);
+    return response.data;
+  } catch (error) {
+    const message = typeof error.response?.data === 'string'
+      ? error.response.data
+      : error.response?.data?.message || error.message || 'Impossible de restaurer la réservation';
+    throw new Error(message);
+  }
+};
+
 // Assign room to reservation
 export const assignRoom = async (bookingId, roomId) => {
   try {
