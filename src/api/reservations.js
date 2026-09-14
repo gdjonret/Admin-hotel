@@ -106,7 +106,6 @@ export const updateReservation = async (id, reservationData) => {
     
     // Extract address fields properly
     const addressObj = reservationData.address || {};
-    const addressLine = typeof addressObj === 'string' ? addressObj : (addressObj.line1 || '');
     const city = typeof addressObj === 'string' ? '' : (addressObj.city || reservationData.city || '');
     const country = typeof addressObj === 'string' ? '' : (addressObj.country || reservationData.country || '');
     const zipCode = typeof addressObj === 'string' ? '' : (addressObj.postalCode || reservationData.zipCode || '');
@@ -122,7 +121,6 @@ export const updateReservation = async (id, reservationData) => {
       adults: parseInt(reservationData.guests?.adults || reservationData.adults) || 1,
       kids: parseInt(reservationData.guests?.kids || reservationData.kids) || 0,
       specialRequests: getString(reservationData.specialRequest || reservationData.specialRequests),
-      address: addressLine,
       city: city,
       country: country,
       zipCode: zipCode
