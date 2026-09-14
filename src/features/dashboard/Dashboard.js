@@ -389,6 +389,10 @@ const Dashboard = () => {
     navigate('/reservations?tab=arrivals');
   };
 
+  const handleAlertCheckIn = (bookingId) => {
+    navigate(`/reservations?tab=all&action=checkin&bookingId=${bookingId}`);
+  };
+
   const handleQuickCheckOut = () => {
     navigate('/reservations?tab=departures');
   };
@@ -757,6 +761,16 @@ const Dashboard = () => {
                           <span>Check Out</span>
                         </>
                       )}
+                    </button>
+                  )}
+                  {alert.type === 'checkin_required' && alert.bookingId && (
+                    <button
+                      className="alert-action-btn"
+                      onClick={() => handleAlertCheckIn(alert.bookingId)}
+                      title="Enregistrer l'arrivée du client"
+                    >
+                      <MdLogin size={16} />
+                      <span>Check-in</span>
                     </button>
                   )}
                 </div>

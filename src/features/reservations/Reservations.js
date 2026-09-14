@@ -53,6 +53,7 @@ const sortableHeaderHoverStyle = { backgroundColor: "#f1f5f9" };
 const Reservations = () => {
   // ---------- Role-based access control ----------
   const { isAdmin } = useRole();
+  const handledUrlAction = useRef(false);
   
   // ---------- Local UI state (tabs, filters, sorting) ----------
   const [filterStatus, setFilterStatus] = useState("All");
@@ -241,6 +242,28 @@ const Reservations = () => {
       window.history.replaceState({}, "", url);
     }
   }, []);
+
+  // Open the existing check-in workflow when arriving from a dashboard alert.
+  useEffect(() => {
+    if (handledUrlAction.current || reservations.length === 0) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("action") !== "checkin") return;
+
+    const bookingId = params.get("bookingId");
+    const reservation = reservations.find(
+      (item) => String(item.id) === String(bookingId)
+    );
+    if (!reservation) return;
+
+    handledUrlAction.current = true;
+    openModal('CheckIn', reservation);
+
+    const url = new URL(window.location);
+    url.searchParams.delete("action");
+    url.searchParams.delete("bookingId");
+    window.history.replaceState({}, "", url);
+  }, [reservations]);
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     const url = new URL(window.location);
