@@ -240,6 +240,7 @@ const Dashboard = () => {
     const translations = {
       'Room Assignment Needed': 'Attribution de Chambre Requise',
       'Payment Pending': 'Paiement en Attente',
+      'Check-in Required': 'Check-in Requis',
       'Overdue Checkout': 'Départ en Retard',
       'Maintenance Required': 'Maintenance Requise',
       'Low Inventory': 'Stock Faible',
@@ -254,6 +255,7 @@ const Dashboard = () => {
       { en: /(\d+) reservation(?:s)? for today\/tomorrow need room assignment/, fr: (match) => `${match[1]} réservation${match[1] > 1 ? 's' : ''} pour aujourd'hui/demain nécessite${match[1] > 1 ? 'nt' : ''} une attribution de chambre` },
       { en: /(\d+) guest(?:s)? (?:has|have) overdue checkout/, fr: (match) => `${match[1]} client${match[1] > 1 ? 's' : ''} ${match[1] > 1 ? 'ont' : 'a'} un départ en retard` },
       { en: /(\d+) payment(?:s)? pending/, fr: (match) => `${match[1]} paiement${match[1] > 1 ? 's' : ''} en attente` },
+      { en: /Guest (.+) is awaiting check-in for reservation (.+)/, fr: (match) => `Le client ${match[1]} attend son check-in pour la réservation ${match[2]}` },
       { en: /Room (\d+) requires maintenance/, fr: (match) => `La chambre ${match[1]} nécessite une maintenance` },
       { en: /(\d+) room(?:s)? need(?:s)? cleaning/, fr: (match) => `${match[1]} chambre${match[1] > 1 ? 's' : ''} nécessite${match[1] > 1 ? 'nt' : ''} un nettoyage` }
     ];
@@ -276,6 +278,7 @@ const Dashboard = () => {
       { en: /New reservation created for Room (\d+)/, fr: (match) => `Nouvelle réservation créée pour la Chambre ${match[1]}` },
       { en: /New reservation created for room assignment pending/, fr: () => `Nouvelle réservation créée en attente d'attribution de chambre` },
       { en: /Reservation confirmed for (.+)/, fr: (match) => `Réservation confirmée pour ${match[1]}` },
+      { en: /Reservation restored for (.+)/, fr: (match) => `Réservation restaurée pour ${match[1]}` },
       { en: /Reservation cancelled for (.+)/, fr: (match) => `Réservation annulée pour ${match[1]}` },
       { en: /Guest no-show for (.+)/, fr: (match) => `Absence du client ${match[1]}` },
       { en: /Payment received for (.+)/, fr: (match) => `Paiement reçu pour ${match[1]}` },
@@ -317,6 +320,8 @@ const Dashboard = () => {
     switch (type) {
       case 'overdue_checkout':
         return <MdWarning />;
+      case 'checkin_required':
+        return <MdWarning />;
       case 'payment_pending':
         return <MdPayment />;
       case 'room_assignment':
@@ -339,6 +344,8 @@ const Dashboard = () => {
         return <MdExitToApp />;
       case 'confirmed':
         return <MdCheckCircle />;
+      case 'restored':
+        return <MdEventAvailable />;
       case 'cancelled':
         return <MdCancel />;
       case 'noshow':
