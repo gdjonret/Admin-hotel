@@ -2,6 +2,7 @@ import './App.css';
 import { BrowserRouter as Router, useLocation } from "react-router-dom";
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { Analytics } from '@vercel/analytics/react';
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import AppRoutes from "./routes/AppRoutes";
@@ -56,6 +57,7 @@ function App() {
         <RoomProvider>
           <MessagesProvider>
             <AppLayout />
+            <Analytics />
           </MessagesProvider>
         </RoomProvider>
       </AuthProvider>
