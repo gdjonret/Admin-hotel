@@ -45,7 +45,7 @@ const amount = (value) => formatFCFA(value).replace(' FCFA', '');
 
 export default function Reservations() {
   const { isAdmin } = useRole();
-  const { getRoomPrice } = useRooms();
+  const { getRoomPrice, rooms } = useRooms();
   const { calculateTaxes } = useTaxCalculation();
   const { bookings, status, reload } = useBookings();
   const [params, setParams] = useSearchParams();
@@ -78,10 +78,11 @@ export default function Reservations() {
   // Buttons of the dashboard open a booking, and its window when the booking allows it
   const action = params.get('action');
   const linkedId = params.get('bookingId');
+  const linkedRoomId = params.get('roomId');
   useEffect(() => {
     if (!action) return;
     if (action === 'new') {
-      setOpenWindow({ name: 'add' });
+      setOpenWindow({ name: 'add', room: rooms.find((room) => String(room.id) === linkedRoomId) });
       setParams({ tab }, { replace: true });
       return;
     }
@@ -95,7 +96,7 @@ export default function Reservations() {
       toast.error("Cette réservation n'a pas été trouvée.");
     }
     setParams({ tab: booking ? tabOf(booking) : tab }, { replace: true });
-  }, [action, linkedId, status, bookings, tab, setParams]);
+  }, [action, linkedId, linkedRoomId, status, bookings, rooms, tab, setParams]);
 
   useEffect(() => {
     if (selectedId == null) return;
@@ -391,9 +392,16 @@ export default function Reservations() {
 
       {windowName === 'add' && (
         <AddReservationModal
+          room={openWindow.room}
           onClose={closeWindow}
-          onSubmitSuccess={async (created) => {
+          onSubmitSuccess={async (created, keepsRoom) => {
+            const { room } = openWindow;
             closeWindow();
+            if (keepsRoom) {
+              await api.assignRoom(created.id, room.id).then(() => eventBus.emit(EVENTS.ROOM_ASSIGNED)).catch((error) => toast.error(
+                `La réservation est créée, mais sans la chambre ${room.number}. ${reasonOf(error, 'Choisissez une chambre dans ses détails.')}`
+              ));
+            }
             await reload();
             follow({ id: Number(created.id) }, CURRENT);
           }}

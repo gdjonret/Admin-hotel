@@ -1,0 +1,77 @@
+/* Chambres: the list and the panel come from bookings.css */
+.bk-page .rm-box .bk-row {
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 2fr) minmax(0, 1fr);
+  min-height: 52px;
+}
+
+.rm-box .bk-row > :last-child {
+  text-align: left;
+}
+
+.rm-count {
+  margin-left: 0.125rem;
+  color: #56625c;
+  font-weight: 400;
+}
+
+.rm-waiting {
+  margin: 0 0 1rem;
+  color: #56625c;
+}
+
+.bk-page .rm-waiting button {
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: #1f4a37;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rm-next {
+  margin-top: 1.375rem;
+  padding-top: 1.375rem;
+  border-top: 1px solid #dfe5e2;
+}
+
+.rm-next h3 {
+  margin: 0;
+  color: #17211c;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.bk-panel .rm-next dl {
+  margin-top: 0.875rem;
+}
+
+.fw .rm-space {
+  margin-top: 1rem;
+}
+
+.fw .rm-coming {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .rm-tabs {
+    overflow-x: auto;
+  }
+}
+
+@container (max-width: 860px) {
+  .bk-page .rm-box .bk-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rm-box .bk-row > .bk-room {
+    text-align: right;
+  }
+
+  .rm-date {
+    display: none;
+  }
+}

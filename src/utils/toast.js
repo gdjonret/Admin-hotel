@@ -7,7 +7,7 @@ import { toast as toastify } from 'react-toastify';
  */
 
 const defaultOptions = {
-  position: "top-right",
+  position: "top-center", // the right side of every page holds its buttons
   autoClose: 3000,
   hideProgressBar: false,
   closeOnClick: true,

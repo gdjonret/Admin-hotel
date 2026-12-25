@@ -36,10 +36,12 @@ const check = (form) => {
   return errors;
 };
 
-export default function AddReservationModal({ onClose, onSubmitSuccess }) {
+/** room: the room chosen on the Chambres page. It is kept while its type stays the one chosen here. */
+export default function AddReservationModal({ room, onClose, onSubmitSuccess }) {
   const { getRoomTypes, getRoomPrice } = useRooms();
   const { calculateTaxes } = useTaxCalculation();
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState({ ...EMPTY, roomType: room?.type || '' });
+  const keepsRoom = Boolean(room) && form.roomType === room.type;
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
@@ -70,7 +72,7 @@ export default function AddReservationModal({ onClose, onSubmitSuccess }) {
       const saved = await createBookingFromPublicForm({
         ...booking, email: form.email.trim(), postalCode: form.zipCode, totalPrice: price?.grandTotal || 0
       });
-      await onSubmitSuccess?.(saved);
+      await onSubmitSuccess?.(saved, keepsRoom);
     } catch (error) {
       setProblem(error?.message || "La réservation n'a pas pu être créée. Veuillez réessayer.");
       setSaving(false);
@@ -99,6 +101,7 @@ export default function AddReservationModal({ onClose, onSubmitSuccess }) {
     <FormWindow
       size="large"
       title="Nouvelle réservation"
+      subtitle={keepsRoom ? `Chambre ${room.number}` : undefined}
       aside={summary}
       error={problem}
       busy={saving}

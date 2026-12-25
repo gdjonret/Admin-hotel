@@ -12,7 +12,7 @@ export const getAllRooms = async () => {
     const roomTypes = roomTypesResponse.data;
     
     // Transform backend data structure to match our frontend model
-    return rooms.map(room => {
+    return [...rooms].sort((a, b) => a.number.localeCompare(b.number, 'fr', { numeric: true })).map(room => {
       const roomType = roomTypes.find(rt => rt.id === room.roomTypeId);
       
       return {
@@ -43,17 +43,6 @@ const mapRoomStatus = (backendStatus) => {
   }
 };
 
-// Helper function to map frontend status to backend status
-const mapToBackendStatus = (frontendStatus) => {
-  switch(frontendStatus) {
-    case 'Available': return 'AVAILABLE';
-    case 'Reserved': return 'RESERVED';
-    case 'Occupied': return 'OCCUPIED';
-    case 'Maintenance': return 'MAINTENANCE';
-    default: return 'AVAILABLE';
-  }
-};
-
 // Helper function to get amenities from room type
 const getAmenitiesFromRoomType = (roomType) => {
   if (!roomType || !roomType.amenitiesJson) {
@@ -70,153 +59,13 @@ const getAmenitiesFromRoomType = (roomType) => {
   }
 };
 
-// Get a single room by ID
-export const getRoomById = async (roomId) => {
-  try {
-    const [roomResponse, roomTypesResponse] = await Promise.all([
-      http.get(`/api/admin/rooms/${roomId}`),
-      http.get('/api/admin/room-types')
-    ]);
-    
-    const room = roomResponse.data;
-    const roomType = roomTypesResponse.data.find(rt => rt.id === room.roomTypeId);
-    
-    // Transform backend data to frontend model
-    return {
-      id: room.id,
-      type: roomType?.name || 'Unknown',
-      capacity: roomType?.capacity || 2,  // Get capacity from room type
-      price: room.pricePerNight ?? roomType?.baseRate ?? 0,
-      status: mapRoomStatus(room.status),
-      amenities: getAmenitiesFromRoomType(roomType),
-      number: room.number,
-      roomTypeId: room.roomTypeId
-    };
-  } catch (error) {
-    console.error(`Error fetching room ${roomId}:`, error);
-    throw error;
-  }
-};
+// room: { number, roomTypeId }. A refusal of the server is left to the page, which shows it.
+export const createRoom = async (room) => (await http.post('/api/admin/rooms', room)).data;
 
-// Create a new room
-export const createRoom = async (roomData) => {
-  try {
-    // Transform frontend model to backend model
-    const backendRoomData = {
-      number: roomData.number || roomData.id.toString(),
-      roomTypeId: roomData.roomTypeId,
-      amenities: roomData.amenities ? roomData.amenities.join(',') : '',
-      status: mapToBackendStatus(roomData.status)
-    };
-    
-    const response = await http.post('/api/admin/rooms', backendRoomData);
-    
-    // Fetch room types to get the name
-    const roomTypesResponse = await http.get('/api/admin/room-types');
-    const roomType = roomTypesResponse.data.find(rt => rt.id === response.data.roomTypeId);
-    
-    // Return the transformed data for the frontend
-    return {
-      id: response.data.id,
-      number: response.data.number,
-      roomTypeId: response.data.roomTypeId,
-      type: roomType?.name || 'Unknown',
-      capacity: roomType?.capacity || 2,  // Get capacity from room type
-      price: roomType?.baseRate || 0,
-      status: mapRoomStatus(response.data.status),
-      amenities: response.data.amenities ? response.data.amenities.split(',') : []
-    };
-  } catch (error) {
-    console.error('Error creating room:', error);
-    throw error;
-  }
-};
+export const updateRoom = async (id, room) => (await http.put(`/api/admin/rooms/${id}`, room)).data;
 
-// Update an existing room
-export const updateRoom = async (roomId, roomData) => {
-  try {
-    // Transform frontend model to backend model
-    const backendRoomData = {
-      number: roomData.number || roomData.id.toString(),
-      roomTypeId: roomData.roomTypeId,
-      amenities: roomData.amenities ? roomData.amenities.join(',') : '',
-      status: mapToBackendStatus(roomData.status)
-    };
-    
-    // Use PUT endpoint to update all room properties
-    await http.put(`/api/admin/rooms/${roomId}`, backendRoomData);
-    
-    return {
-      success: true,
-      data: roomData
-    };
-  } catch (error) {
-    console.error(`Error updating room ${roomId}:`, error);
-    throw error;
-  }
-};
+export const deleteRoom = (id) => http.delete(`/api/admin/rooms/${id}`);
 
-// Delete a room
-export const deleteRoom = async (roomId) => {
-  try {
-    // Use DELETE endpoint to actually remove the room
-    await http.delete(`/api/admin/rooms/${roomId}`);
-    
-    // Return success response
-    return {
-      success: true
-    };
-  } catch (error) {
-    console.error(`Error deleting room ${roomId}:`, error);
-    throw error;
-  }
-};
-
-// Check if a room is available for a given date range
-export const checkRoomAvailability = async (roomId, checkInDate, checkOutDate) => {
-  try {
-    const response = await http.get('/api/admin/rooms/availability', {
-      params: {
-        roomId,
-        checkInDate,
-        checkOutDate
-      }
-    });
-    
-    return response.data; // { available: boolean, message: string, roomNumber: string }
-  } catch (error) {
-    console.error('Error checking room availability:', error);
-    // FIXED: Fail closed - assume NOT available on any error
-    // This prevents assigning rooms when we can't verify availability
-    if (error.response?.status === 404) {
-      throw new Error('Availability check endpoint not available. Cannot verify room availability.');
-    }
-    // For other errors, also fail closed
-    return {
-      available: false,
-      message: error?.response?.data?.message || 'Cannot verify availability - please check backend connection',
-      roomNumber: null
-    };
-  }
-};
-
-// Get available rooms for a date range
-export const getAvailableRooms = async (checkInDate, checkOutDate, roomTypeId = null) => {
-  try {
-    const params = { checkInDate, checkOutDate };
-    if (roomTypeId) params.roomTypeId = roomTypeId;
-    
-    const response = await http.get('/api/admin/rooms/available', { params });
-    return response.data || [];
-  } catch (error) {
-    console.error('Error fetching available rooms:', error);
-    // FIXED: Don't return all rooms on error - return empty array (safe)
-    // This prevents showing occupied rooms as available
-    if (error.response?.status === 404) {
-      throw new Error('Available rooms endpoint not implemented. Cannot retrieve available rooms.');
-    }
-    // For other errors, return empty array
-    console.warn('Cannot fetch available rooms, returning empty list for safety');
-    return [];
-  }
-};
+/** Out of service, a room can no longer be booked. Its other statuses follow the bookings. */
+export const setRoomInService = async (id, inService) =>
+  (await http.post(`/api/admin/rooms/${id}/status`, null, { params: { status: inService ? 'AVAILABLE' : 'MAINTENANCE' } })).data;

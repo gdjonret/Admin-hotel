@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getAllRooms, createRoom as apiCreateRoom, updateRoom as apiUpdateRoom, deleteRoom as apiDeleteRoom } from '../api/rooms';
+import { getAllRooms } from '../api/rooms';
 import eventBus, { EVENTS } from '../utils/eventBus';
 
 const RoomContext = createContext();
@@ -89,84 +89,12 @@ export const RoomProvider = ({ children }) => {
     return room ? room.price : 0;
   };
 
-  // Update room data
-  const updateRoom = async (updatedRoom) => {
-    try {
-      // Call API to update room
-      const result = await apiUpdateRoom(updatedRoom.id, updatedRoom);
-      
-      // Update local state
-      if (result.success) {
-        setRooms(prevRooms => 
-          prevRooms.map(room => 
-            room.id === updatedRoom.id ? updatedRoom : room
-          )
-        );
-        return { success: true };
-      } else {
-        return { success: false, error: 'Failed to update room on the server' };
-      }
-    } catch (err) {
-      console.error('Failed to update room:', err);
-      return { success: false, error: err.message };
-    }
-  };
-
-  // Add new room
-  const addRoom = async (newRoom) => {
-    try {
-      // Call API to create room
-      const createdRoom = await apiCreateRoom(newRoom);
-      
-      // Update local state with the returned room (which might have server-generated ID)
-      setRooms(prevRooms => [...prevRooms, createdRoom]);
-      return { success: true, room: createdRoom };
-    } catch (err) {
-      console.error('Failed to add room:', err);
-      return { success: false, error: err.message };
-    }
-  };
-
-  // Delete room
-  const deleteRoom = async (roomId) => {
-    try {
-      // Call API to delete room
-      await apiDeleteRoom(roomId);
-      
-      // Update local state
-      setRooms(prevRooms => prevRooms.filter(room => room.id !== roomId));
-      return { success: true };
-    } catch (err) {
-      console.error('Failed to delete room:', err);
-      
-      // Extract error message from response
-      let errorMessage = 'Échec de la suppression de la chambre';
-      if (err.response?.data) {
-        if (typeof err.response.data === 'string') {
-          errorMessage = err.response.data;
-        } else if (err.response.data.error) {
-          errorMessage = err.response.data.error;
-        } else if (err.response.data.message) {
-          errorMessage = err.response.data.message;
-        }
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-      
-      return { success: false, error: errorMessage };
-    }
-  };
-
   const value = {
     rooms,
     loading,
     error,
-    setRooms,
     getRoomTypes,
     getRoomPrice,
-    updateRoom,
-    addRoom,
-    deleteRoom,
     refetch: fetchRooms // Expose refetch function
   };
 

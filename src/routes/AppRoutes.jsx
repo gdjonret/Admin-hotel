@@ -14,7 +14,7 @@ import { Dashboard } from '../features/dashboard';
 
 // Lazy loaded pages (non-critical path)
 const Reservations = lazy(() => import('../features/reservations').then(m => ({ default: m.Reservations })));
-const RoomsWithProvider = lazy(() => import('../features/rooms/components/RoomsWithProvider'));
+const Rooms = lazy(() => import('../features/rooms').then(m => ({ default: m.Rooms })));
 const RoomTypes = lazy(() => import('../features/room-types').then(m => ({ default: m.RoomTypes })));
 const Guests = lazy(() => import('../features/guests').then(m => ({ default: m.Guests })));
 const Staff = lazy(() => import('../features/staff').then(m => ({ default: m.Staff })));
@@ -48,7 +48,7 @@ function AppRoutes() {
         {/* Protected routes */}
         <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/reservations" element={<ProtectedRoute><Reservations /></ProtectedRoute>} />
-        <Route path="/rooms" element={<ProtectedRoute><RoomsWithProvider /></ProtectedRoute>} />
+        <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
         <Route path="/room-types" element={<ProtectedRoute><AdminOnly><RoomTypes /></AdminOnly></ProtectedRoute>} />
         <Route path="/guests" element={<ProtectedRoute><Guests /></ProtectedRoute>} />
         <Route path="/staff" element={<ProtectedRoute><AdminOnly><Staff /></AdminOnly></ProtectedRoute>} />
