@@ -1,35 +1,62 @@
 import React, { useEffect, useState } from 'react';
-import { MdChevronLeft, MdPrint, MdWarning } from 'react-icons/md';
+import { MdPrint, MdWarning } from 'react-icons/md';
 import http from '../../api/http';
-import DailyChart from './DailyChart';
-import { bestDay, comparison, countryRows, dayLabel, money, monthsOffered, periodLabel } from './monthlyReport';
+import { todayYmdTZ } from '../../lib/dates';
+import MoneyChart from './MoneyChart';
+import {
+  PERIODS, barsOf, bestText, comparison, countryRows, dateError, datesOf, money, monthsOffered, nightsText, periodLabel
+} from './report';
 import './reports.css';
 
-/** One month of the hotel: money received, guests' countries and rooms sold. Administrators only. */
+/** The hotel over a period: money received, guests' countries and rooms sold. Administrators only. */
 const Reports = () => {
   const [months] = useState(() => monthsOffered());
+  const [period, setPeriod] = useState('month');
   const [month, setMonth] = useState(months[0].value);
+  // Dates shown in the report, and dates being typed
+  const [dates, setDates] = useState(() => datesOf('month'));
+  const [typed, setTyped] = useState(dates);
+  const [typedError, setTypedError] = useState(null);
   const [report, setReport] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    // Only the last month asked for may be shown, even if an earlier answer arrives after it
+    // Only the last period asked for may be shown, even if an earlier answer arrives after it
     let wanted = true;
     setReport(null);
     setFailed(false);
-    http.get('/api/admin/reports/month', { params: { month } })
+    http.get('/api/admin/reports/period', { params: dates })
       .then((response) => wanted && setReport(response.data))
       .catch((error) => {
         if (!wanted) return;
-        console.error('Error loading the monthly report:', error);
+        console.error('Error loading the report:', error);
         setFailed(true);
       });
     return () => { wanted = false; };
-  }, [month, attempt]);
+  }, [dates, attempt]);
 
-  const position = months.findIndex((option) => option.value === month);
-  const best = report && bestDay(report.daily);
+  const choosePeriod = (value) => {
+    setPeriod(value);
+    setTypedError(null);
+    if (value === 'dates') setTyped(report ? { from: report.from, to: report.to } : dates);
+    else setDates(datesOf(value === 'one-month' ? month : value));
+  };
+
+  const chooseMonth = (value) => {
+    setMonth(value);
+    setDates(datesOf(value));
+  };
+
+  const showDates = (event) => {
+    event.preventDefault();
+    const error = dateError(typed);
+    setTypedError(error);
+    if (!error) setDates(typed);
+  };
+
+  const bars = report ? barsOf(report.daily) : [];
+  const best = report && bestText(bars);
   const change = report && comparison(report);
   const countries = report ? countryRows(report) : [];
 
@@ -39,27 +66,48 @@ const Reports = () => {
       <div className="report-header">
         <div>
           <h1>Rapports</h1>
-          <p>{report ? periodLabel(report.from, report.to) : months[position].label}</p>
+          <p>{report ? periodLabel(report.from, report.to) : periodLabel(dates.from, dates.to)}</p>
         </div>
         <div className="report-controls">
-          <button
-            type="button"
-            className="report-previous"
-            aria-label="Mois précédent"
-            disabled={position === months.length - 1}
-            onClick={() => setMonth(months[position + 1].value)}
-          >
-            <MdChevronLeft size={22} />
-          </button>
-          <select aria-label="Mois" value={month} onChange={(event) => setMonth(event.target.value)}>
-            {months.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          <select aria-label="Période" value={period} onChange={(event) => choosePeriod(event.target.value)}>
+            {PERIODS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
+          {period === 'one-month' && (
+            <select aria-label="Mois" value={month} onChange={(event) => chooseMonth(event.target.value)}>
+              {months.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          )}
           <button type="button" className="report-print" disabled={!report} onClick={() => window.print()}>
             <MdPrint size={18} />
             Imprimer
           </button>
         </div>
       </div>
+
+      {period === 'dates' && (
+        <form className="report-panel report-dates" onSubmit={showDates} noValidate>
+          <label>
+            Du
+            <input
+              type="date"
+              max={todayYmdTZ()}
+              value={typed.from}
+              onChange={(event) => setTyped({ ...typed, from: event.target.value })}
+            />
+          </label>
+          <label>
+            Au
+            <input
+              type="date"
+              max={todayYmdTZ()}
+              value={typed.to}
+              onChange={(event) => setTyped({ ...typed, to: event.target.value })}
+            />
+          </label>
+          <button type="submit">Afficher</button>
+          {typedError && <p role="alert">{typedError}</p>}
+        </form>
+      )}
 
       {failed && (
         <div className="report-notice" role="alert">
@@ -77,9 +125,9 @@ const Reports = () => {
             <div className="report-total">{money(report.received)}</div>
             <p className="report-notes">
               <span className={change.tone}>{change.text}</span>
-              {best && <span>Meilleur jour : {dayLabel(best.date)}, {money(best.amount)}</span>}
+              {best && <span>{best}</span>}
             </p>
-            <DailyChart key={month} daily={report.daily} />
+            {bars.length > 1 && <MoneyChart bars={bars} />}
           </section>
 
           <div className="report-columns">
@@ -87,7 +135,7 @@ const Reports = () => {
               <div className="report-title">
                 <h2>Pays des clients</h2>
                 <span>
-                  {report.reservationsMade} réservation{report.reservationsMade > 1 ? 's faites' : ' faite'} ce mois
+                  {report.reservationsMade} réservation{report.reservationsMade > 1 ? 's faites' : ' faite'}
                 </span>
               </div>
               {countries.length === 0 ? (
@@ -120,7 +168,7 @@ const Reports = () => {
                   {report.roomTypes.map((type) => (
                     <tr key={type.name}>
                       <th scope="row">{type.name}</th>
-                      <td>{type.nights} sur {type.availableNights}</td>
+                      <td>{nightsText(type.nights, type.availableNights)}</td>
                       <td>{money(type.amount)}</td>
                     </tr>
                   ))}
@@ -128,7 +176,7 @@ const Reports = () => {
                 <tfoot>
                   <tr>
                     <th scope="row">Total</th>
-                    <td>{report.nights} sur {report.availableNights}</td>
+                    <td>{nightsText(report.nights, report.availableNights)}</td>
                     <td>{money(report.soldAmount)}</td>
                   </tr>
                 </tfoot>

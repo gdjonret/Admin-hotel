@@ -1,4 +1,4 @@
-/* Reports: money received, guests' countries and rooms sold in one month */
+/* Reports: money received, guests' countries and rooms sold over a period */
 .report-page {
   height: calc(100vh - 70px);
   padding: 1.75rem 2.25rem 3rem 3rem;
@@ -66,12 +66,6 @@
   gap: 0.5rem;
 }
 
-.report-controls .report-previous {
-  width: 44px;
-  padding: 0;
-  color: #1f4a37;
-}
-
 .report-controls .report-print {
   padding: 0 1rem;
   border-color: #2d6a4f;
@@ -89,7 +83,56 @@
   cursor: default;
 }
 
-.report-page :is(button, select, .report-bars):focus-visible {
+/* Free choice of dates */
+.report-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.5rem;
+}
+
+.report-dates label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: #56625c;
+}
+
+.report-dates input {
+  min-width: 160px;
+  height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid #c5cfca;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #17211c;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.report-dates button {
+  height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 6px;
+  background: #2d6a4f;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.report-dates button:hover {
+  background: #1f4a37;
+}
+
+.report-dates p {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b3281d;
+}
+
+.report-page :is(button, select, input, .report-bars):focus-visible {
   outline: 2px solid #2d6a4f;
   outline-offset: 2px;
 }
@@ -229,11 +272,13 @@
   min-width: 0;
   display: flex;
   align-items: flex-end;
-  padding: 0 clamp(1px, 0.25vw, 3.5px);
+  justify-content: center;
+  padding: 0 clamp(0.5px, 0.25vw, 3.5px);
 }
 
 .report-day > span {
   width: 100%;
+  max-width: 64px;
   background: #9cc2ad;
   border-radius: 2px 2px 0 0;
 }
@@ -289,6 +334,15 @@
   font-size: 0.8125rem;
   white-space: nowrap;
   color: #56625c;
+}
+
+.report-days b {
+  font-weight: 400;
+}
+
+.report-days i {
+  display: none;
+  font-style: normal;
 }
 
 .report-spoken {
@@ -405,7 +459,6 @@
 .report-rooms th:first-child {
   padding-left: 1.5rem;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 
 .report-rooms :is(th, td):last-child {
@@ -455,6 +508,29 @@
     gap: 0.625rem;
   }
 
+  .report-dates {
+    padding: 1rem;
+  }
+
+  .report-dates :is(label, input) {
+    flex: 1 1 130px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .report-dates button {
+    flex: 1 1 100%;
+  }
+
+  /* No room for the names of the months */
+  .report-days b {
+    display: none;
+  }
+
+  .report-days i {
+    display: inline;
+  }
+
   .report-rooms th:first-child {
     padding-left: 1rem;
   }
@@ -467,7 +543,8 @@
 /* On paper: the report alone, on one page */
 @media print {
   body:has(.report-page) :is(.navbar, .sidebar, .Toastify),
-  .report-controls {
+  .report-controls,
+  .report-dates {
     display: none !important;
   }
 

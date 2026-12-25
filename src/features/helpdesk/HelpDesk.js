@@ -158,21 +158,21 @@ const HelpDesk = () => {
       id: 18,
       category: 'reports',
       question: 'Que montre la page Rapports ?',
-      answer: 'La page Rapports (administrateurs seulement) résume un mois en trois parties : 1) Argent reçu - le total des paiements enregistrés, la comparaison avec le mois précédent et le montant de chaque jour. 2) Pays des clients - les réservations faites pendant le mois, par pays. 3) Chambres les plus vendues - les nuits vendues et le montant pour chaque type de chambre. Elle s\'ouvre sur le mois en cours ; choisissez un autre mois en haut de la page.',
+      answer: 'La page Rapports (administrateurs seulement) résume l\'activité en trois parties : 1) Argent reçu - le total des paiements enregistrés, la comparaison avec la période d\'avant et le montant de chaque jour (ou de chaque mois pour une longue période). 2) Pays des clients - les réservations faites pendant la période, par pays. 3) Chambres les plus vendues - les nuits vendues et le montant pour chaque type de chambre. Elle s\'ouvre sur le mois en cours ; en haut de la page, choisissez une autre période : aujourd\'hui, 7 jours, un mois, une année ou vos propres dates.',
       popular: true
     },
     {
       id: 19,
       category: 'reports',
       question: 'Pourquoi l\'argent reçu et le montant des chambres sont-ils différents ?',
-      answer: 'L\'argent reçu compte chaque paiement le jour où il est enregistré. Le montant des chambres compte le prix des nuits passées à l\'hôtel pendant le mois. Un client peut payer un mois et séjourner un autre mois, ou ne pas avoir encore payé : les deux totaux peuvent donc être différents.',
+      answer: 'L\'argent reçu compte chaque paiement le jour où il est enregistré. Le montant des chambres compte le prix des nuits passées à l\'hôtel pendant la période. Un client peut payer un mois et séjourner un autre mois, ou ne pas avoir encore payé : les deux totaux peuvent donc être différents.',
       popular: true
     },
     {
       id: 20,
       category: 'reports',
       question: 'Que veut dire « 138 sur 300 » dans les nuits vendues ?',
-      answer: 'Cela veut dire que 138 nuits ont été vendues sur 300 possibles (nombre de chambres × nombre de jours). Pour le mois en cours, seuls les jours déjà passés et aujourd\'hui sont comptés.',
+      answer: 'Cela veut dire que 138 nuits ont été vendues sur 300 possibles (nombre de chambres × nombre de jours). Pour une période en cours, seuls les jours déjà passés et aujourd\'hui sont comptés.',
       popular: true
     },
     {
@@ -186,7 +186,7 @@ const HelpDesk = () => {
       id: 22,
       category: 'reports',
       question: 'Comment imprimer un rapport ?',
-      answer: 'Choisissez le mois, puis cliquez sur "Imprimer" en haut à droite. Pour garder un fichier, choisissez "Enregistrer au format PDF" dans la fenêtre d\'impression.',
+      answer: 'Choisissez la période, puis cliquez sur "Imprimer" en haut à droite. Pour garder un fichier, choisissez "Enregistrer au format PDF" dans la fenêtre d\'impression.',
       popular: false
     }
   ];
