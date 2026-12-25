@@ -1,0 +1,501 @@
+/* Réservations: one line per booking, details on the right */
+.bk-page {
+  height: calc(100vh - 70px);
+  padding: 1.75rem 2.25rem 3rem 3rem;
+  overflow-y: auto;
+  background: #f5f7f6;
+  color: #17211c;
+  font-size: 0.9375rem;
+}
+
+.bk-page button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.bk-page button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bk-page :is(button, a, h2):focus-visible,
+.bk-search:focus-within {
+  outline: 2px solid #2d6a4f;
+  outline-offset: 2px;
+}
+
+.bk-page li .bk-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.bk-page h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.bk-header,
+.bk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.bk-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #17211c;
+}
+
+.bk-header p {
+  margin: 0.25rem 0 0;
+  color: #56625c;
+}
+
+.bk-header p::first-letter {
+  text-transform: uppercase;
+}
+
+.bk-page .bk-new,
+.bk-page .bk-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: #2d6a4f;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.bk-page :is(.bk-new, .bk-primary):hover:enabled {
+  background: #1f4a37;
+}
+
+.bk-page .bk-secondary {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #c5cfca;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f4a37;
+  font-weight: 600;
+}
+
+.bk-tabs {
+  display: flex;
+  gap: 1.75rem;
+}
+
+.bk-page .bk-tabs button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: #56625c;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bk-page .bk-tabs button:hover {
+  color: #17211c;
+}
+
+.bk-page .bk-tabs .bk-active {
+  border-color: #2d6a4f;
+  color: #17211c;
+  font-weight: 600;
+}
+
+.bk-search {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 280px;
+  height: 44px;
+  margin: 0;
+  padding: 0 0.875rem;
+  border: 1px solid #c5cfca;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #56625c;
+}
+
+.bk-search svg {
+  flex-shrink: 0;
+}
+
+.bk-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: #17211c;
+  font: inherit;
+}
+
+.bk-search input::placeholder {
+  color: #56625c;
+  opacity: 1;
+}
+
+.bk-found {
+  margin: 0 0 0.75rem;
+  color: #56625c;
+}
+
+.bk-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #fffbf2;
+  border: 1px solid #eee3cc;
+  border-radius: 8px;
+  color: #5f5334;
+}
+
+/* The list */
+.bk-box {
+  display: grid;
+  overflow: clip;
+  background: #ffffff;
+  border: 1px solid #dfe5e2;
+  border-radius: 8px;
+}
+
+.bk-list,
+.bk-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.bk-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bk-page .bk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 130px;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 1.5rem;
+  border: 0;
+  border-top: 1px solid #edf1ef;
+  border-radius: 0;
+  background: #ffffff;
+  color: #17211c;
+  text-align: left;
+}
+
+.bk-page .bk-head {
+  min-height: 46px;
+  border-top: 0;
+  color: #56625c;
+  font-size: 0.875rem;
+}
+
+.bk-page button.bk-row:hover {
+  background: #f8faf9;
+}
+
+.bk-page button.bk-selected,
+.bk-page button.bk-selected:hover {
+  background: #eaf1ed;
+}
+
+.bk-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bk-row > :last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-name {
+  font-weight: 600;
+}
+
+.bk-muted {
+  color: #56625c;
+}
+
+.bk-state::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.5625rem;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.bk-phone-only {
+  display: none;
+}
+
+.bk-room.bk-muted::first-letter {
+  text-transform: uppercase;
+}
+
+.bk-page .bk-more {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-top: 1px solid #edf1ef;
+  background: none;
+  color: #1f4a37;
+  font-weight: 600;
+}
+
+.bk-message {
+  margin: 0;
+  padding: 2rem 1.5rem;
+  color: #56625c;
+}
+
+.bk-message p {
+  margin: 0 0 1rem;
+}
+
+/* The details stay in view beside a long list */
+.bk-panel {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  align-self: start;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 400px;
+  max-width: 100%;
+  min-height: 640px;
+  padding: 1.75rem;
+  background: #ffffff;
+  border-left: 1px solid #dfe5e2;
+  box-shadow: -12px 0 32px rgba(23, 33, 28, 0.1);
+}
+
+.bk-panel h2 {
+  margin: 0;
+  padding-right: 2.5rem;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  color: #17211c;
+  overflow-wrap: anywhere;
+}
+
+.bk-page .bk-close {
+  position: absolute;
+  top: 1.25rem;
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3b4841;
+}
+
+.bk-phone,
+.bk-home {
+  margin: 0.3125rem 0 0;
+  color: #56625c;
+  overflow-wrap: anywhere;
+}
+
+.bk-phone a {
+  color: #56625c;
+  text-decoration: none;
+}
+
+.bk-phone a:hover {
+  text-decoration: underline;
+}
+
+.bk-request {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #dfe5e2;
+}
+
+.bk-request h3 {
+  margin: 0 0 0.375rem;
+  color: #56625c;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+/* A long request is cut here; « Voir tous les détails » shows it whole */
+.bk-request p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.bk-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.875rem 1.25rem;
+  margin: 1.375rem 0 0;
+}
+
+.bk-panel dt {
+  color: #56625c;
+  font-weight: 400;
+}
+
+.bk-panel dd {
+  margin: 0;
+  text-align: right;
+}
+
+.bk-panel .bk-money {
+  padding-top: 1.375rem;
+  border-top: 1px solid #dfe5e2;
+}
+
+.bk-panel .bk-strong {
+  color: #17211c;
+  font-weight: 600;
+}
+
+.bk-note {
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid #dfe5e2;
+  line-height: 1.5;
+}
+
+.bk-page .bk-primary {
+  flex-shrink: 0;
+  min-height: 48px;
+  margin-top: 1.625rem;
+}
+
+.bk-links {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.625rem;
+}
+
+.bk-page .bk-links button {
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #edf1ef;
+  border-radius: 0;
+  background: none;
+  color: #1f4a37;
+  font-weight: 500;
+  text-align: left;
+}
+
+.bk-page .bk-links button:last-child {
+  border-bottom: 0;
+}
+
+.bk-page .bk-links button:hover:enabled {
+  text-decoration: underline;
+}
+
+.bk-page .bk-links .bk-danger {
+  color: #b3281d;
+}
+
+@media (max-width: 768px) {
+  .bk-page {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .bk-tabs {
+    gap: 1.25rem;
+  }
+
+  .bk-wide-only {
+    display: none;
+  }
+
+  .bk-search {
+    width: 100%;
+  }
+}
+
+/* The list follows its own width, since the menu takes part of the window */
+.bk-box {
+  container-type: inline-size;
+}
+
+@container (max-width: 860px) {
+  .bk-page .bk-head,
+  .bk-page .bk-total {
+    display: none;
+  }
+
+  .bk-phone-only {
+    display: inline;
+  }
+
+  .bk-room.bk-muted::first-letter {
+    text-transform: none;
+  }
+
+  .bk-page .bk-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .bk-page li:first-child .bk-row {
+    border-top: 0;
+  }
+
+  .bk-name { order: 1; }
+  .bk-state { order: 2; font-size: 0.875rem; text-align: right; }
+  .bk-stay { order: 3; font-size: 0.875rem; color: #56625c; }
+  .bk-room { order: 4; font-size: 0.875rem; color: #56625c; text-align: right; }
+}
+
+/* Where both do not fit, the details take the place of the list */
+@container (max-width: 640px) {
+  .bk-with-panel .bk-list {
+    display: none;
+  }
+
+  .bk-panel {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    padding: 1.375rem 1.25rem;
+    border: 0;
+    box-shadow: none;
+  }
+}

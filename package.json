@@ -68,5 +68,10 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "jest": {
+    "moduleNameMapper": {
+      "^date-fns/locale/fr$": "<rootDir>/node_modules/date-fns/locale/fr.cjs"
+    }
   }
 }

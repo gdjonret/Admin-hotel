@@ -29,7 +29,7 @@ const HelpDesk = () => {
       id: 1,
       category: 'reservations',
       question: 'Comment créer une nouvelle réservation ?',
-      answer: 'Allez dans Réservations → Cliquez sur "+ Nouvelle Réservation" → Sélectionnez le type de chambre → Choisissez les dates d\'arrivée et de départ → Remplissez les informations du client (nom, email, téléphone) → Vérifiez le prix total → Cliquez sur "Créer la réservation".',
+      answer: 'Allez dans Réservations → Cliquez sur "Nouvelle réservation" → Sélectionnez le type de chambre → Choisissez les dates d\'arrivée et de départ → Remplissez les informations du client (nom, email, téléphone) → Vérifiez le prix total → Cliquez sur "Créer la réservation".',
       popular: true
     },
     {
@@ -43,28 +43,28 @@ const HelpDesk = () => {
       id: 3,
       category: 'reservations',
       question: 'Comment modifier une réservation existante ?',
-      answer: 'Allez dans Réservations → Trouvez la réservation dans la liste → Cliquez sur les trois points (⋮) → Sélectionnez "Modifier" → Mettez à jour les dates, le type de chambre ou les informations client → Enregistrez. Note: Le prix sera recalculé automatiquement si vous changez les dates ou le type de chambre.',
+      answer: 'Allez dans Réservations → Cliquez sur la réservation dans la liste : ses détails s\'ouvrent à droite → Cliquez sur "Modifier la réservation" → Mettez à jour les dates, le type de chambre ou les informations client → Enregistrez. Note: Le prix sera recalculé automatiquement si vous changez les dates ou le type de chambre.',
       popular: false
     },
     {
       id: 4,
       category: 'reservations',
       question: 'Comment annuler une réservation ?',
-      answer: 'Allez dans Réservations → Trouvez la réservation → Cliquez sur (⋮) → Sélectionnez "Modifier" → Changez le statut en "Annulé" → Enregistrez. La chambre sera automatiquement libérée et redeviendra disponible pour d\'autres réservations.',
+      answer: 'Allez dans Réservations → Cliquez sur la réservation → Cliquez sur "Annuler la réservation" en bas des détails → Confirmez. La chambre sera automatiquement libérée et redeviendra disponible pour d\'autres réservations.',
       popular: false
     },
     {
       id: 5,
       category: 'reservations',
       question: 'Que signifient les différents statuts de réservation ?',
-      answer: 'CONFIRMÉ: Réservation active en attente d\'arrivée. CHECKED_IN: Client actuellement à l\'hôtel. CHECKED_OUT: Séjour terminé, client parti. ANNULÉ: Réservation annulée. NO_SHOW: Client ne s\'est pas présenté (annulation automatique après 24h).',
+      answer: 'À confirmer : réservation reçue, à valider par l\'hôtel. Confirmée : le client est attendu. Arrivée en retard : la date d\'arrivée est passée. En séjour : le client est à l\'hôtel. Départ en retard : la date de départ est passée. Séjour terminé : le client est parti. Annulée : réservation annulée. Absent : l\'arrivée n\'a pas été enregistrée avant midi le lendemain ; la réservation peut être restaurée pendant 24 heures.',
       popular: true
     },
     {
       id: 6,
       category: 'reservations',
       question: 'Comment attribuer une chambre spécifique à une réservation ?',
-      answer: 'Allez dans Réservations → Trouvez la réservation → Cliquez sur "Modifier" → Dans le champ "Chambre Assignée", sélectionnez une chambre disponible du type réservé → Enregistrez. Vous pouvez faire cela à tout moment avant ou pendant le check-in.',
+      answer: 'Allez dans Réservations → Cliquez sur la réservation → Cliquez sur "Choisir une chambre" → Sélectionnez une chambre libre du type réservé → Validez. Vous pouvez aussi choisir la chambre au moment d\'enregistrer l\'arrivée.',
       popular: false
     },
     
@@ -103,7 +103,7 @@ const HelpDesk = () => {
       id: 11,
       category: 'payments',
       question: 'Comment enregistrer un paiement ?',
-      answer: 'Allez dans Réservations → Cliquez sur la réservation → Dans la section "Paiements", cliquez sur "Ajouter un paiement" → Entrez le montant → Sélectionnez la méthode (Espèces, Carte bancaire, Virement, Mobile Money) → Ajoutez une note si nécessaire → Enregistrez. Le solde restant sera mis à jour automatiquement.',
+      answer: 'Allez dans Réservations → Cliquez sur la réservation → Cliquez sur "Enregistrer un paiement", puis "Nouveau Paiement" (administrateurs seulement) → Entrez le montant → Sélectionnez la méthode (Espèces, Carte bancaire, Virement, Mobile Money) → Ajoutez une note si nécessaire → Enregistrez. Le solde restant sera mis à jour automatiquement.',
       popular: true
     },
     {

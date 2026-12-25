@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+// The bell at the top: arrivals, departures, new bookings, payments.
+import React, { useState, useEffect } from 'react';
 import { MdNotifications, MdClose } from 'react-icons/md';
 import http from '../api/http';
-import '../styles/shared/notifications.css';
+import useMenu from './useMenu';
 
 const NotificationCenter = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
+  const { open, setOpen, ref } = useMenu();
   const [loading, setLoading] = useState(false);
-  const dropdownRef = useRef(null);
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -33,20 +33,6 @@ const NotificationCenter = () => {
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, []);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
 
   // Mark notification as read
   const markAsRead = async (id) => {
@@ -83,27 +69,6 @@ const NotificationCenter = () => {
     }
   };
 
-  // Get notification icon based on type
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case 'NEW_BOOKING':
-        return '🟢';
-      case 'CHECK_IN_DUE':
-      case 'CHECK_IN_COMPLETED':
-        return '🟡';
-      case 'OVERDUE_CHECKOUT':
-        return '🔴';
-      case 'CHECK_OUT_COMPLETED':
-        return '⚪';
-      case 'PAYMENT_RECEIVED':
-        return '💰';
-      case 'BOOKING_CANCELLED':
-        return '⚫';
-      default:
-        return '🔵';
-    }
-  };
-
   // Format time ago
   const timeAgo = (dateString) => {
     const date = new Date(dateString);
@@ -118,93 +83,37 @@ const NotificationCenter = () => {
   };
 
   return (
-    <div className="notification-center" ref={dropdownRef}>
-      {/* Bell Icon */}
-      <button
-        className="notification-bell"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Notifications"
-      >
+    <div className="nv-bell" ref={ref}>
+      <button type="button" className="nv-icon" aria-expanded={open}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Notifications'}
+        onClick={() => setOpen(!open)}>
         <MdNotifications size={24} />
-        {unreadCount > 0 && (
-          <span className="notification-badge">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
+        {unreadCount > 0 && <span className="nv-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
 
-      {/* Dropdown Panel */}
-      {isOpen && (
-        <div className="notification-dropdown">
-          {/* Header */}
-          <div className="notification-header">
-            <h3>Notifications</h3>
-            {unreadCount > 0 && (
-              <button
-                className="mark-all-read-btn"
-                onClick={markAllAsRead}
-              >
-                Tout marquer comme lu
-              </button>
-            )}
-          </div>
-
-          {/* Notifications List */}
-          <div className="notification-list">
-            {loading ? (
-              <div className="notification-loading">Chargement...</div>
-            ) : notifications.length === 0 ? (
-              <div className="notification-empty">
-                <p>Aucune notification</p>
-              </div>
-            ) : (
-              notifications.map((notification) => (
-                <div
-                  key={notification.id}
-                  className={`notification-item ${notification.isRead ? 'read' : 'unread'}`}
-                  onClick={() => !notification.isRead && markAsRead(notification.id)}
-                >
-                  <div className="notification-content">
-                    <div className="notification-icon">
-                      {getNotificationIcon(notification.type)}
-                    </div>
-                    <div className="notification-body">
-                      <div className="notification-title-row">
-                        <span className="notification-title">
-                          {notification.title}
-                        </span>
-                        <span className="notification-time">
-                          {timeAgo(notification.createdAt)}
-                        </span>
-                      </div>
-                      <p className="notification-message">
-                        {notification.message}
-                      </p>
-                    </div>
-                    <button
-                      className="notification-close"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteNotification(notification.id);
-                      }}
-                    >
-                      <MdClose size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {/* Footer */}
-          {notifications.length > 0 && (
-            <div className="notification-footer">
-              <button className="view-all-btn">
-                Voir toutes les notifications
-              </button>
-            </div>
-          )}
-        </div>
+      {open && (
+        <section className="nv-panel nv-news" aria-label="Notifications">
+          <header>
+            <h2>Notifications</h2>
+            {unreadCount > 0 && <button type="button" onClick={markAllAsRead}>Tout marquer comme lu</button>}
+          </header>
+          {notifications.length === 0 && <p className="nv-empty">{loading ? 'Chargement…' : 'Aucune notification'}</p>}
+          <ul>
+            {notifications.map(({ id, isRead, title, message, createdAt }) => (
+              <li key={id}>
+                <button type="button" className="nv-new" aria-disabled={isRead || undefined} title={isRead ? undefined : 'Marquer comme lu'}
+                  onClick={() => !isRead && markAsRead(id)}>
+                  <strong>{title}</strong>
+                  <span>{timeAgo(createdAt)}</span>
+                  <span>{message}</span>
+                </button>
+                <button type="button" className="nv-icon nv-remove" aria-label={`Supprimer : ${title}`} onClick={() => deleteNotification(id)}>
+                  <MdClose size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

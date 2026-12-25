@@ -1,119 +1,181 @@
-import React, { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import { IconButton } from "@mui/material";
-import { MdClose } from "react-icons/md";
-import ReservationForm from "../ReservationForm";
+// New booking, on one page.
+import React, { useState } from 'react';
+import { MdAdd } from 'react-icons/md';
+import { createBookingFromPublicForm } from '../../../../api/bookings';
+import FormWindow, { Lines, Section, Total, showFirstError } from '../../../../components/forms/FormWindow';
+import { DateField, Options, PhoneField, TextField } from '../../../../components/forms/fields';
+import { useRooms } from '../../../../context/RoomContext';
+import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
+import { addDaysYmd, nightsBetweenYmd, todayYmdTZ } from '../../../../lib/dates';
+import { formatFCFA, formatRoomType } from '../../../../lib/formatters';
+import { nightsPrice, stayText, taxLines } from '../../bookings';
 
-function getFocusable(node) {
-  if (!node) return [];
-  return Array.from(
-    node.querySelectorAll(
-      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-    )
-  );
-}
+const EMPTY = {
+  firstName: '', lastName: '', phone: '', email: '', country: '', city: '', zipCode: '',
+  arrivalDate: '', departureDate: '', adults: '1', roomType: '', specialRequest: '', paymentMethod: 'CASH',
+  company: '' // hidden field: only robots fill it
+};
 
-export default function AddReservationModal({ open, onClose, onSubmitSuccess }) {
-  const dialogRef = useRef(null);
-  const previouslyFocusedRef = useRef(null);
-  
-  // Ensure there is a portal root (fallback to body)
-  const portalTarget =
-    document.getElementById("modal-root") || document.body;
+const isPhoneValid = (phone) => {
+  const digits = phone.replace(/\D/g, '');
+  return phone.startsWith('+') && digits.length >= 10 && digits.length <= 15;
+};
 
-  // Side effects: lock scroll, manage focus, escape key, focus trap
-  useEffect(() => {
-    // Only run the effect if the modal is open
-    if (!open) return;
-    previouslyFocusedRef.current = document.activeElement;
+const check = (form) => {
+  const errors = {};
+  if (!form.firstName.trim()) errors.firstName = 'Entrez le prénom';
+  if (!form.lastName.trim()) errors.lastName = 'Entrez le nom';
+  if (!isPhoneValid(form.phone)) errors.phone = 'Entrez un numéro complet, avec le code du pays';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) errors.email = 'Entrez une adresse e-mail complète';
+  if (!form.arrivalDate) errors.arrivalDate = "Choisissez la date d'arrivée";
+  if (!form.departureDate) errors.departureDate = 'Choisissez la date de départ';
+  else if (form.arrivalDate && form.departureDate <= form.arrivalDate) errors.departureDate = "Le départ doit être après l'arrivée";
+  if (!form.roomType) errors.roomType = 'Choisissez un type de chambre';
+  if (!(Number(form.adults) >= 1)) errors.adults = 'Entrez au moins 1 adulte';
+  if (form.company.trim()) errors.company = 'Bot détecté';
+  return errors;
+};
 
-    // Body scroll lock
-    document.body.classList.add("modal-open");
+export default function AddReservationModal({ onClose, onSubmitSuccess }) {
+  const { getRoomTypes, getRoomPrice } = useRooms();
+  const { calculateTaxes } = useTaxCalculation();
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [problem, setProblem] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [more, setMore] = useState({ address: false, request: false });
 
-    // Focus the dialog
-    const dialogEl = dialogRef.current;
-    if (dialogEl) {
-      // Try to focus first focusable; fallback to dialog itself
-      const focusables = getFocusable(dialogEl);
-      (focusables[0] || dialogEl).focus();
+  const today = todayYmdTZ('Africa/Ndjamena');
+  const nights = nightsBetweenYmd(form.arrivalDate, form.departureDate);
+  const rate = form.roomType ? Number(getRoomPrice(form.roomType)) || 0 : 0;
+  const price = rate && nights ? calculateTaxes(rate, nights, 0) : null;
+
+  const set = (name) => (value) => {
+    setForm((before) => ({ ...before, [name]: value }));
+    setErrors(({ [name]: fixed, ...others }) => others);
+  };
+  const field = (name) => ({ value: form[name], onChange: set(name), error: errors[name] });
+
+  const save = async () => {
+    const found = check(form);
+    setErrors(found);
+    setProblem('');
+    if (Object.keys(found).length > 0) {
+      showFirstError();
+      return;
     }
+    setSaving(true);
+    try {
+      const { company, ...booking } = form;
+      const saved = await createBookingFromPublicForm({
+        ...booking, email: form.email.trim(), postalCode: form.zipCode, totalPrice: price?.grandTotal || 0
+      });
+      await onSubmitSuccess?.(saved);
+    } catch (error) {
+      setProblem(error?.message || "La réservation n'a pas pu être créée. Veuillez réessayer.");
+      setSaving(false);
+    }
+  };
 
-    // ESC to close
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose?.();
-      }
-      if (e.key === "Tab") {
-        // Simple focus trap
-        const focusables = getFocusable(dialogRef.current);
-        if (focusables.length === 0) return;
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", onKeyDown, true);
-
-    return () => {
-      // Restore scroll + focus
-      document.body.classList.remove("modal-open");
-      if (previouslyFocusedRef.current?.focus) {
-        previouslyFocusedRef.current.focus();
-      }
-      document.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [onClose]);
-
-  // Early return (no portal work) if not open
-  if (!open) return null;
-
-  const modal = (
-    <div
-      className="modal-overlay"
-      role="presentation"
-      onClick={onClose}
-    >
-      <div
-        className="reservation-modal modern-reservation-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-reservation-title"
-        onClick={(e) => e.stopPropagation()}
-        ref={dialogRef}
-        tabIndex={-1}
-      >
-        <div className="modal-header reservation-modal-header">
-          <h2 id="add-reservation-title" className="reservation-modal-title">Créer Nouvelle Réservation</h2>
-          <IconButton
-            aria-label="Close"
-            onClick={onClose}
-            size="small"
-            sx={{ color: "#6b7280" }}
-          >
-            <MdClose />
-          </IconButton>
-        </div>
-
-        <div className="modal-body">
-          <ReservationForm
-            onClose={onClose}
-            onSubmitSuccess={(normalizedRow) => {
-              onSubmitSuccess?.(normalizedRow);
-            }}
-          />
-        </div>
-      </div>
-    </div>
+  const summary = (
+    <>
+      <Section title="Résumé">
+        <Lines rows={[
+          ['Séjour', nights ? stayText([form.arrivalDate, form.departureDate], today) : '—'],
+          ['Chambre', form.roomType ? formatRoomType(form.roomType).trim() : '—'],
+          price && [nightsPrice(nights, rate), formatFCFA(rate * nights)],
+          ...taxLines(price)
+        ]} />
+        <Total label="Total" value={price ? formatFCFA(price.grandTotal) : '—'} />
+      </Section>
+      <Section title="Mode de paiement">
+        <Options label="Mode de paiement" {...field('paymentMethod')}
+          options={[['CASH', "Espèces, à l'hôtel"], ['CARD', 'Carte de crédit ou débit']]} />
+      </Section>
+    </>
   );
 
-  return createPortal(modal, portalTarget);
+  return (
+    <FormWindow
+      size="large"
+      title="Nouvelle réservation"
+      aside={summary}
+      error={problem}
+      busy={saving}
+      onClose={onClose}
+      onSubmit={save}
+      footer={(
+        <>
+          <button type="button" className="fw-button" onClick={onClose} disabled={saving}>Annuler</button>
+          <button type="submit" className="fw-button fw-primary" disabled={saving}>
+            {saving ? 'Création en cours…' : 'Créer la réservation'}
+          </button>
+        </>
+      )}
+    >
+      <Section title="Client">
+        <div className="fw-grid">
+          <TextField label="Prénom" autoComplete="off" {...field('firstName')} />
+          <TextField label="Nom" autoComplete="off" {...field('lastName')} />
+          <PhoneField label="Téléphone" {...field('phone')} />
+          <TextField label="E-mail" type="email" autoComplete="off" {...field('email')} />
+        </div>
+      </Section>
+
+      <Section title="Séjour">
+        <div className="fw-stack">
+          <div className="fw-grid">
+            <DateField label="Arrivée" help="À partir de 12:00" min={today} {...field('arrivalDate')} />
+            <DateField label="Départ" alignRight help="Avant 12:00" min={addDaysYmd(form.arrivalDate || today, 1)} {...field('departureDate')} />
+          </div>
+          <Options label="Type de chambre" {...field('roomType')}
+            options={getRoomTypes().map(({ type, price: perNight }) => [
+              type, formatRoomType(type).trim(), `${formatFCFA(perNight)} / nuit`
+            ])} />
+          <div className="fw-grid">
+            <TextField label="Adultes" type="number" min={1} inputMode="numeric" {...field('adults')} />
+          </div>
+        </div>
+      </Section>
+
+      {(more.address || more.request) && (
+        <Section title={more.address ? 'Adresse' : undefined}>
+          <div className="fw-stack">
+            {more.address && (
+              <div className="fw-grid">
+                <TextField label="Pays" autoFocus {...field('country')} />
+                <TextField label="Ville" {...field('city')} />
+                <TextField label="Code postal" {...field('zipCode')} />
+              </div>
+            )}
+            {more.request && (
+              <TextField label="Demande spéciale" multiline autoFocus maxLength={800}
+                placeholder="Exemple : arrivée tard le soir" help={`${form.specialRequest.length} / 800 caractères`}
+                {...field('specialRequest')} />
+            )}
+          </div>
+        </Section>
+      )}
+      {!(more.address && more.request) && (
+        <Section>
+          <div className="fw-links">
+            {!more.address && (
+              <button type="button" className="fw-link" onClick={() => setMore({ ...more, address: true })}>
+                <MdAdd size={20} aria-hidden="true" /> Ajouter une adresse
+              </button>
+            )}
+            {!more.request && (
+              <button type="button" className="fw-link" onClick={() => setMore({ ...more, request: true })}>
+                <MdAdd size={20} aria-hidden="true" /> Ajouter une demande spéciale
+              </button>
+            )}
+          </div>
+        </Section>
+      )}
+      <div className="fw-trap" aria-hidden="true">
+        <input name="company" tabIndex={-1} autoComplete="off" value={form.company}
+          onChange={(event) => set('company')(event.target.value)} />
+      </div>
+    </FormWindow>
+  );
 }

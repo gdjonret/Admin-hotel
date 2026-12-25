@@ -272,7 +272,8 @@ export const checkOutReservation = async (bookingId, checkOutData) => {
           finalTotalPrice: checkOutData.finalTotalPrice,
           paymentMethod: checkOutData.paymentMethod,
           paymentStatus: checkOutData.paymentStatus,
-          amountPaid: checkOutData.amountPaid
+          amountPaid: checkOutData.amountPaid,
+          internalNotes: checkOutData.internalNotes
         };
 
     if (checkOutData && typeof checkOutData !== 'string' && checkOutData.chargesJson) {

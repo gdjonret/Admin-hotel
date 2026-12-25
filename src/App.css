@@ -28,12 +28,11 @@ body.dark-mode {
 }
 
 .main-content {
-  margin-left: 280px;
+  margin-left: 228px;
   padding: 0;
   padding-top: 70px;
   min-height: 100vh;
   background: #f8f9fa;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   z-index: 1;
 }
@@ -44,7 +43,7 @@ body.dark-mode .main-content {
 
 /* Adjust main content when sidebar is collapsed */
 body:has(.sidebar.collapsed) .main-content {
-  margin-left: 80px;
+  margin-left: 56px;
 }
 
 /* Common styles for all pages */

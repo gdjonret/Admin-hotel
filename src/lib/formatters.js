@@ -124,3 +124,18 @@ export function formatCountry(countryInput) {
   // Return mapped value or original input if not found
   return countryMap[input] || countryInput;
 }
+// Payment methods keep their saved value; only the label is translated
+const PAYMENT_LABELS = {
+  'cash': 'Espèces',
+  'card': 'Carte bancaire',
+  'credit card': 'Carte de crédit',
+  'debit card': 'Carte de débit',
+  'bank transfer': 'Virement bancaire',
+  'transfer': 'Virement bancaire',
+  'mobile money': 'Mobile Money'
+};
+
+export function formatPaymentMethod(method) {
+  if (!method) return "—";
+  return PAYMENT_LABELS[String(method).toLowerCase().replace(/_/g, ' ')] || method;
+}
