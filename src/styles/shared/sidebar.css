@@ -711,3 +711,54 @@ body.dark-mode .copyright-text {
 .sidebar.collapsed .submenu {
   display: none;
 }
+
+/* Sober look: one line per entry, the current page in the hotel's green */
+.sidebar-menu .menu-description {
+  display: none;
+}
+
+.sidebar-section {
+  margin-bottom: 12px;
+}
+
+.sidebar:not(.collapsed) .sidebar-menu li a,
+.sidebar:not(.collapsed) .sidebar-menu-item {
+  min-height: 44px;
+  padding: 2px 12px;
+  box-sizing: border-box;
+  border-radius: 6px;
+}
+
+.sidebar-menu .menu-text {
+  font-weight: 500;
+}
+
+.sidebar-menu .menu-icon-wrapper,
+.sidebar-menu li.active .menu-icon-wrapper {
+  background: none;
+}
+
+.sidebar-menu li.active > a,
+.sidebar-menu li.active > .sidebar-menu-item {
+  background: #eaf1ed;
+  color: #1f4a37;
+  box-shadow: none;
+}
+
+.sidebar-menu li.active > a .menu-text,
+.sidebar-menu li.active > .sidebar-menu-item .menu-text {
+  font-weight: 600;
+}
+
+.sidebar-menu li.active > a .sidebar-menu-icon,
+.sidebar-menu li.active > .sidebar-menu-item .sidebar-menu-icon {
+  color: #1f4a37;
+}
+
+.sidebar-menu li.active::after {
+  display: none;
+}
+
+.submenu li.active .submenu-item {
+  border-left: 0;
+}

@@ -243,12 +243,12 @@ const Reservations = () => {
     }
   }, []);
 
-  // Open the existing check-in or check-out window when arriving from a dashboard alert.
+  // Open the check-in, check-out or details window when arriving from the dashboard.
   useEffect(() => {
     if (handledUrlAction.current || reservations.length === 0) return;
 
     const params = new URLSearchParams(window.location.search);
-    const modal = { checkin: 'CheckIn', checkout: 'CheckoutConfirm' }[params.get("action")];
+    const modal = { checkin: 'CheckIn', checkout: 'CheckoutConfirm', view: 'View' }[params.get("action")];
     if (!modal) return;
 
     const bookingId = params.get("bookingId");
