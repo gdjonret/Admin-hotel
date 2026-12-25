@@ -26,7 +26,7 @@ export function getFilteredReservations(list, { activeTab, filterStatus, searchT
       filtered = filtered.filter(r => 
         r.status === "CHECKED_IN" && 
         r.checkOut && 
-        isToday(r.checkOut, today)
+        !isFuture(r.checkOut, today) // due today, or late
       );
       break;
     case "upcoming":

@@ -55,6 +55,37 @@
   background: #f7fafc;
 }
 
+/* Shown when figures could not be loaded */
+.dashboard-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: 0.875rem 1.25rem;
+  background: #fffbf2;
+  border: 1px solid #eee3cc;
+  border-radius: 8px;
+  color: #5f5334;
+  font-size: 0.9rem;
+}
+
+.dashboard-notice svg {
+  flex-shrink: 0;
+}
+
+.dashboard-notice span {
+  flex: 1;
+}
+
+.dashboard-notice button {
+  padding: 0.5rem 1rem;
+  background: white;
+  border: 1px solid #dfd2b5;
+  border-radius: 6px;
+  color: inherit;
+  font-weight: 600;
+}
+
 /* Quick Actions - Minimal */
 .quick-actions {
   display: grid;
@@ -187,6 +218,7 @@
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  padding-right: 3rem; /* room for the icon */
 }
 
 .stat-value-row {
@@ -630,6 +662,7 @@
 
 .alert-item {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.875rem;
   padding: 0.875rem;
   border-radius: 8px;
@@ -681,7 +714,7 @@
 }
 
 .alert-content {
-  flex: 1;
+  flex: 1 1 60%;
 }
 
 .alert-title {
@@ -708,9 +741,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: #3182ce;
-  color: white;
-  border: none;
+  margin-left: calc(36px + 0.875rem); /* under the text, past the icon */
+  background: white;
+  color: #2d6a4f;
+  border: 1px solid #cfdcd5;
   border-radius: 6px;
   font-size: 0.875rem;
   font-weight: 500;
@@ -721,9 +755,7 @@
 }
 
 .alert-action-btn:hover:not(:disabled) {
-  background: #2c5282;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 6px rgba(49, 130, 206, 0.2);
+  background: #f1f5f4;
 }
 
 .alert-action-btn:active:not(:disabled) {
@@ -1082,5 +1114,41 @@ body.dark-mode .activity-time {
 
   .schedule-time {
     min-width: auto;
+  }
+}
+
+/* Charts never push the page wider than the screen */
+.dashboard-main-grid > *,
+.dashboard-charts > * {
+  min-width: 0;
+}
+
+.dashboard-main-grid .chart-header-pro {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (max-width: 1400px) {
+  .dashboard-main-grid .dashboard-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-main-grid .chart-card {
+    padding: 0;
+  }
+
+  .dashboard-main-grid .pro-chart {
+    padding: 1rem;
+  }
+
+  .dashboard-main-grid .chart-stats-pro {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem;
+  }
+
+  .dashboard-main-grid .stat-divider-pro {
+    display: none;
   }
 }

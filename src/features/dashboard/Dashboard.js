@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './components/dashboard-minimal.css';
 import '../../components/charts/charts.css';
 import '../../features/reservations/components/reservation-statistic.css';
 import '../../components/charts/pro-charts.css';
 import { getDashboardStats } from '../../api/dashboard';
-import { toast } from '../../utils/toast';
 import eventBus, { EVENTS } from '../../utils/eventBus';
 import http from '../../api/http';
 import { 
@@ -19,7 +18,6 @@ import {
   MdCheckCircle,
   MdExitToApp,
   MdPayment,
-  MdPersonAdd,
   MdBuild,
   MdAdd,
   MdLogin,
@@ -34,192 +32,100 @@ import {
   MdCreditCard,
   MdAssignment,
   MdStar,
-  MdCleaningServices,
   MdEventAvailable
 } from 'react-icons/md';
 import ReservationStatisticChart from '../../components/charts/ReservationStatisticChart';
 import RoomStatsPieChart from '../../components/charts/RoomStatsPieChart';
 import { useRole } from '../../hooks/useRole';
+import { activityText, alertMessage, alertTitle, roomLabel, userLabel } from './dashboardText';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const { isAdmin } = useRole();
-  const [stats, setStats] = useState({
-    totalReservations: 0,
-    newReservationsLastWeek: 0,
-    availableRooms: 0,
-    totalRooms: 0,
-    occupiedRooms: 0,
-    occupancyRate: 0,
-    todaysCheckIns: 0,
-    expectedCheckIns: 0,
-    todaysCheckOuts: 0,
-    upcomingArrivals: 0,
-    upcomingDepartures: 0,
-    pendingReservations: 0,
-    needsRoomAssignment: 0,
-    // Revenue metrics
-    todaysRevenue: 0,
-    todaysRevenueChange: 0,
-    monthlyRevenue: 0,
-    monthlyRevenueChange: 0,
-    avgDailyRate: 0,
-    adrChange: 0,
-    revPAR: 0,
-    revPARChange: 0
-  });
-  const [loading, setLoading] = useState(true);
+  // null until the figures have been received: zeros would look like an empty hotel
+  const [stats, setStats] = useState(null);
   const [arrivals, setArrivals] = useState([]);
   const [departures, setDepartures] = useState([]);
   const [pendingBookings, setPendingBookings] = useState([]);
-  const [scheduleLoading, setScheduleLoading] = useState(true);
   const [alerts, setAlerts] = useState([]);
-  const [alertsLoading, setAlertsLoading] = useState(true);
   const [recentActivity, setRecentActivity] = useState([]);
-  const [activityLoading, setActivityLoading] = useState(true);
   const [showAllActivity, setShowAllActivity] = useState(false);
-  const [processingCheckout, setProcessingCheckout] = useState(new Set());
+  // Per section: 'loading' the first time, then 'ready' or 'error'
+  const [status, setStatus] = useState({
+    stats: 'loading', schedule: 'loading', alerts: 'loading', activity: 'loading'
+  });
 
-  // Handle quick checkout from alert
-  const handleQuickCheckout = async (bookingId) => {
-    if (processingCheckout.has(bookingId)) return;
-    
-    setProcessingCheckout(prev => new Set(prev).add(bookingId));
-    
+  const load = useCallback(async (section, request) => {
     try {
-      const response = await http.post(`/api/admin/bookings/${bookingId}/check-out`, {});
-      
-      toast.success('Guest checked out successfully');
-      // Refresh alerts and stats
-      const fetchAlerts = async () => {
-        try {
-          const response = await http.get('/api/admin/dashboard/alerts');
-          setAlerts(response.data);
-        } catch (error) {
-          console.error('Error refreshing alerts:', error);
-        }
-      };
-      fetchAlerts();
-      
-      // Trigger event to refresh stats
-      eventBus.emit(EVENTS.GUEST_CHECKED_OUT);
+      await request();
+      setStatus(prev => ({ ...prev, [section]: 'ready' }));
     } catch (error) {
-      console.error('Error checking out guest:', error);
-      toast.error('Failed to checkout guest');
-    } finally {
-      setProcessingCheckout(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(bookingId);
-        return newSet;
-      });
+      console.error(`Error loading dashboard ${section}:`, error);
+      setStatus(prev => ({ ...prev, [section]: 'error' }));
     }
-  };
+  }, []);
 
-  // Fetch dashboard statistics
+  const loadStats = useCallback(() => load('stats', async () => {
+    setStats(await getDashboardStats());
+  }), [load]);
+
+  const loadSchedule = useCallback(() => load('schedule', async () => {
+    const [arrivalsRes, departuresRes, pendingRes] = await Promise.all([
+      http.get('/api/admin/dashboard/todays-arrivals'),
+      http.get('/api/admin/dashboard/todays-departures'),
+      http.get('/api/admin/dashboard/pending-bookings')
+    ]);
+    setArrivals(arrivalsRes.data);
+    setDepartures(departuresRes.data);
+    setPendingBookings(pendingRes.data);
+  }), [load]);
+
+  const loadAlerts = useCallback(() => load('alerts', async () => {
+    const response = await http.get('/api/admin/dashboard/alerts');
+    setAlerts(response.data);
+  }), [load]);
+
+  const loadActivity = useCallback(() => load('activity', async () => {
+    const limit = showAllActivity ? 50 : 10;
+    const response = await http.get(`/api/admin/dashboard/recent-activity?limit=${limit}`);
+    setRecentActivity(response.data);
+  }), [load, showAllActivity]);
+
+  // Figures and today's schedule: every 5 minutes, and after an arrival or a departure
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        setLoading(true);
-        const data = await getDashboardStats();
-        setStats(data);
-      } catch (error) {
-        console.error('Error fetching dashboard stats:', error);
-        toast.error('Failed to load dashboard statistics');
-      } finally {
-        setLoading(false);
-      }
+    const refresh = () => {
+      loadStats();
+      loadSchedule();
     };
-
-    fetchStats();
-    // FIXED: Refresh stats every 5 minutes (reduced from 30s for better performance)
-    const interval = setInterval(fetchStats, 300000);
-
-    
-    // Listen for check-in/check-out events to refresh immediately
-    const unsubscribeCheckIn = eventBus.on(EVENTS.GUEST_CHECKED_IN, () => {
-      console.log('📊 Dashboard: Guest checked in, refreshing stats...');
-      fetchStats();
-    });
-    
-    const unsubscribeCheckOut = eventBus.on(EVENTS.GUEST_CHECKED_OUT, () => {
-      console.log('📊 Dashboard: Guest checked out, refreshing stats...');
-      fetchStats();
-    });
-    
+    refresh();
+    const interval = setInterval(refresh, 300000);
+    const unsubscribeCheckIn = eventBus.on(EVENTS.GUEST_CHECKED_IN, refresh);
+    const unsubscribeCheckOut = eventBus.on(EVENTS.GUEST_CHECKED_OUT, refresh);
     return () => {
       clearInterval(interval);
       unsubscribeCheckIn();
       unsubscribeCheckOut();
     };
-  }, []);
+  }, [loadStats, loadSchedule]);
 
-  // Fetch today's schedule (arrivals, departures, and pending)
   useEffect(() => {
-    const fetchSchedule = async () => {
-      try {
-        setScheduleLoading(true);
-        const [arrivalsRes, departuresRes, pendingRes] = await Promise.all([
-          http.get('/api/admin/dashboard/todays-arrivals'),
-          http.get('/api/admin/dashboard/todays-departures'),
-          http.get('/api/admin/dashboard/pending-bookings')
-        ]);
-        
-        setArrivals(arrivalsRes.data);
-        setDepartures(departuresRes.data);
-        setPendingBookings(pendingRes.data);
-      } catch (error) {
-        console.error('Error fetching schedule:', error);
-      } finally {
-        setScheduleLoading(false);
-      }
-    };
-
-    fetchSchedule();
-    // FIXED: Refresh schedule every 5 minutes (reduced from 2min for better performance)
-    const interval = setInterval(fetchSchedule, 300000);
+    loadAlerts();
+    const interval = setInterval(loadAlerts, 120000);
     return () => clearInterval(interval);
-  }, []);
+  }, [loadAlerts]);
 
-  // Fetch alerts and notifications
   useEffect(() => {
-    const fetchAlerts = async () => {
-      try {
-        setAlertsLoading(true);
-        const response = await http.get('/api/admin/dashboard/alerts');
-        setAlerts(response.data);
-      } catch (error) {
-        console.error('Error fetching alerts:', error);
-      } finally {
-        setAlertsLoading(false);
-      }
-    };
-
-    fetchAlerts();
-    // FIXED: Refresh alerts every 2 minutes (reduced from 1min for better performance)
-    const interval = setInterval(fetchAlerts, 120000);
+    loadActivity();
+    const interval = setInterval(loadActivity, 300000);
     return () => clearInterval(interval);
-  }, []);
+  }, [loadActivity]);
 
-  // Fetch recent activity
-  useEffect(() => {
-    const fetchActivity = async () => {
-      try {
-        setActivityLoading(true);
-        const limit = showAllActivity ? 50 : 10;
-        const response = await http.get(`/api/admin/dashboard/recent-activity?limit=${limit}`);
-        setRecentActivity(response.data);
-      } catch (error) {
-        console.error('Error fetching recent activity:', error);
-      } finally {
-        setActivityLoading(false);
-      }
-    };
-
-    fetchActivity();
-    // FIXED: Refresh activity every 5 minutes (reduced from 2min for better performance)
-    const interval = setInterval(fetchActivity, 300000);
-    return () => clearInterval(interval);
-  }, [showAllActivity]);
+  const reloadAll = () => {
+    loadStats();
+    loadSchedule();
+    loadAlerts();
+    loadActivity();
+  };
 
   // Format FCFA currency
   const formatFCFA = (amount) => {
@@ -233,66 +139,6 @@ const Dashboard = () => {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
     }).format(amount) + ' FCFA';
-  };
-
-  // Translate alert messages to French
-  const translateAlertTitle = (title) => {
-    const translations = {
-      'Room Assignment Needed': 'Attribution de Chambre Requise',
-      'Payment Pending': 'Paiement en Attente',
-      'Check-in Required': 'Check-in Requis',
-      'Overdue Checkout': 'Départ en Retard',
-      'Maintenance Required': 'Maintenance Requise',
-      'Low Inventory': 'Stock Faible',
-      'Guest Complaint': 'Plainte Client'
-    };
-    return translations[title] || title;
-  };
-
-  const translateAlertMessage = (message) => {
-    // Common patterns to translate
-    const patterns = [
-      { en: /(\d+) reservation(?:s)? for today\/tomorrow need room assignment/, fr: (match) => `${match[1]} réservation${match[1] > 1 ? 's' : ''} pour aujourd'hui/demain nécessite${match[1] > 1 ? 'nt' : ''} une attribution de chambre` },
-      { en: /(\d+) guest(?:s)? (?:has|have) overdue checkout/, fr: (match) => `${match[1]} client${match[1] > 1 ? 's' : ''} ${match[1] > 1 ? 'ont' : 'a'} un départ en retard` },
-      { en: /(\d+) payment(?:s)? pending/, fr: (match) => `${match[1]} paiement${match[1] > 1 ? 's' : ''} en attente` },
-      { en: /Guest (.+) is awaiting check-in for reservation (.+)/, fr: (match) => `Le client ${match[1]} attend son check-in pour la réservation ${match[2]}` },
-      { en: /Room (\d+) requires maintenance/, fr: (match) => `La chambre ${match[1]} nécessite une maintenance` },
-      { en: /(\d+) room(?:s)? need(?:s)? cleaning/, fr: (match) => `${match[1]} chambre${match[1] > 1 ? 's' : ''} nécessite${match[1] > 1 ? 'nt' : ''} un nettoyage` }
-    ];
-
-    for (const pattern of patterns) {
-      const match = message.match(pattern.en);
-      if (match) {
-        return pattern.fr(match);
-      }
-    }
-    
-    return message; // Return original if no translation found
-  };
-
-  // Translate activity descriptions to French
-  const translateActivityDescription = (description) => {
-    const patterns = [
-      { en: /Check-out completed for Room (\d+)/, fr: (match) => `Check-out complété pour la Chambre ${match[1]}` },
-      { en: /Check-in completed for Room (\d+)/, fr: (match) => `Check-in complété pour la Chambre ${match[1]}` },
-      { en: /New reservation created for Room (\d+)/, fr: (match) => `Nouvelle réservation créée pour la Chambre ${match[1]}` },
-      { en: /New reservation created for room assignment pending/, fr: () => `Nouvelle réservation créée en attente d'attribution de chambre` },
-      { en: /Reservation confirmed for (.+)/, fr: (match) => `Réservation confirmée pour ${match[1]}` },
-      { en: /Reservation restored for (.+)/, fr: (match) => `Réservation restaurée pour ${match[1]}` },
-      { en: /Reservation cancelled for (.+)/, fr: (match) => `Réservation annulée pour ${match[1]}` },
-      { en: /Guest no-show for (.+)/, fr: (match) => `Absence du client ${match[1]}` },
-      { en: /Payment received for (.+)/, fr: (match) => `Paiement reçu pour ${match[1]}` },
-      { en: /Room (\d+) assigned to (.+)/, fr: (match) => `Chambre ${match[1]} attribuée à ${match[2]}` }
-    ];
-
-    for (const pattern of patterns) {
-      const match = description.match(pattern.en);
-      if (match) {
-        return pattern.fr(match);
-      }
-    }
-    
-    return description; // Return original if no translation found
   };
 
   // Format timestamp to relative time (using Chad timezone)
@@ -310,7 +156,7 @@ const Dashboard = () => {
     const diffDays = Math.floor(diffMs / 86400000);
 
     if (diffMins < 1) return 'À l\'instant';
-    if (diffMins < 60) return `Il y a ${diffMins} min${diffMins > 1 ? 's' : ''}`;
+    if (diffMins < 60) return `Il y a ${diffMins} min`;
     if (diffHours < 24) return `Il y a ${diffHours} heure${diffHours > 1 ? 's' : ''}`;
     return `Il y a ${diffDays} jour${diffDays > 1 ? 's' : ''}`;
   };
@@ -355,16 +201,15 @@ const Dashboard = () => {
     }
   };
 
-  // Format time for activity (24-hour format: 4:16 in Chad timezone)
-  const formatActivityTime = (timestamp) => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString('fr-FR', { 
+  // Day and time of an activity, at the hotel (Chad time)
+  const formatActivityTime = (timestamp) =>
+    new Date(timestamp).toLocaleString('fr-FR', {
       timeZone: 'Africa/Ndjamena',
-      hour: 'numeric', 
-      minute: '2-digit',
-      hour12: false 
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
     });
-  };
 
   // Get trend icon and class
   const getTrendDisplay = (change) => {
@@ -393,6 +238,11 @@ const Dashboard = () => {
     navigate(`/reservations?tab=all&action=checkin&bookingId=${bookingId}`);
   };
 
+  // The full check-out window asks for the departure time, the payment and a confirmation
+  const handleAlertCheckOut = (bookingId) => {
+    navigate(`/reservations?tab=all&action=checkout&bookingId=${bookingId}`);
+  };
+
   const handleQuickCheckOut = () => {
     navigate('/reservations?tab=departures');
   };
@@ -401,7 +251,7 @@ const Dashboard = () => {
     navigate('/helpdesk');
   };
 
-  if (loading) {
+  if (status.stats === 'loading') {
     return (
       <div className="dashboard-container">
         <div className="loading-spinner">Chargement du tableau de bord...</div>
@@ -417,6 +267,18 @@ const Dashboard = () => {
           <p className="dashboard-subtitle">Bienvenue! Voici ce qui se passe aujourd'hui.</p>
         </div>
       </div>
+
+      {Object.values(status).includes('error') && (
+        <div className="dashboard-notice" role="alert">
+          <MdWarning size={20} />
+          <span>
+            {stats
+              ? "Certaines informations n'ont pas pu être mises à jour."
+              : "Impossible de charger les chiffres de l'hôtel. Vérifiez la connexion internet."}
+          </span>
+          <button type="button" onClick={reloadAll}>Réessayer</button>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div className="quick-actions">
@@ -447,6 +309,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Grid */}
+      {stats && (
       <div className="dashboard-stats">
         <div className="stat-card reservation-card">
           <div className="stat-card-inner">
@@ -466,8 +329,8 @@ const Dashboard = () => {
               </div>
               <p className="stat-description">
                 {stats.newReservationsLastWeek > 0 
-                  ? `+${stats.newReservationsLastWeek} depuis la semaine dernière`
-                  : 'Aucune nouvelle réservation cette semaine'}
+                  ? `+${stats.newReservationsLastWeek} ces 7 derniers jours`
+                  : 'Aucune nouvelle réservation ces 7 derniers jours'}
               </p>
             </div>
           </div>
@@ -482,7 +345,10 @@ const Dashboard = () => {
               <div className="stat-value-row">
                 <p className="stat-number">{stats.availableRooms || 0}</p>
               </div>
-              <p className="stat-description">Sur {stats.totalRooms || 0} au total</p>
+              <p className="stat-description">
+                Sur {stats.totalRooms || 0} au total
+                {stats.maintenanceRooms > 0 && `, ${stats.maintenanceRooms} en maintenance`}
+              </p>
             </div>
           </div>
         </div>
@@ -527,9 +393,10 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Revenue Metrics - Admin Only */}
-      {isAdmin && (
+      {stats && isAdmin && (
         <div className="revenue-metrics">
           <div className="revenue-card">
             <div className="revenue-icon">
@@ -566,13 +433,13 @@ const Dashboard = () => {
               <MdCreditCard />
             </div>
             <div className="revenue-content">
-              <h4>Tarif Moyen Journalier</h4>
+              <h4>Tarif Moyen par Nuit</h4>
               <div className="revenue-amount">
                 {stats.avgDailyRate != null ? formatFCFA(stats.avgDailyRate) : 'Chargement...'}
               </div>
               <div className={`revenue-change ${getTrendDisplay(stats.adrChange).className}`}>
                 {getTrendDisplay(stats.adrChange).icon}
-                <span>{getTrendDisplay(stats.adrChange).text} vs semaine dernière</span>
+                <span>{getTrendDisplay(stats.adrChange).text} vs mois dernier</span>
               </div>
             </div>
           </div>
@@ -581,7 +448,7 @@ const Dashboard = () => {
               <MdStar />
             </div>
             <div className="revenue-content">
-              <h4>RevPAR</h4>
+              <h4 title="RevPAR : revenu moyen par chambre et par nuit, occupée ou non">Revenu par Chambre et par Nuit</h4>
               <div className="revenue-amount">
                 {stats.revPAR != null ? formatFCFA(stats.revPAR) : 'Chargement...'}
               </div>
@@ -620,8 +487,10 @@ const Dashboard = () => {
               <h3>Arrivées ({arrivals.length})</h3>
             </div>
             <div className="schedule-list">
-              {scheduleLoading ? (
+              {status.schedule === 'loading' ? (
                 <div className="schedule-loading">Chargement des arrivées...</div>
+              ) : status.schedule === 'error' && arrivals.length === 0 ? (
+                <div className="schedule-empty">Impossible de charger les arrivées</div>
               ) : arrivals.length === 0 ? (
                 <div className="schedule-empty">Aucune arrivée prévue aujourd'hui</div>
               ) : (
@@ -633,7 +502,7 @@ const Dashboard = () => {
                     <div className="schedule-details">
                       <div className="schedule-guest">{arrival.guestName || 'Nom non disponible'}</div>
                       <div className="schedule-room">
-                        {arrival.roomNumber || 'Non assignée'} • {arrival.nights || 0} nuit{(arrival.nights || 0) !== 1 ? 's' : ''}
+                        {roomLabel(arrival.roomNumber)} • {arrival.nights || 0} nuit{(arrival.nights || 0) !== 1 ? 's' : ''}
                       </div>
                     </div>
                     <div className={`schedule-status ${arrival.status.toLowerCase()}`}>
@@ -654,19 +523,23 @@ const Dashboard = () => {
               <h3>Départs ({departures.length})</h3>
             </div>
             <div className="schedule-list">
-              {scheduleLoading ? (
+              {status.schedule === 'loading' ? (
                 <div className="schedule-loading">Chargement des départs...</div>
+              ) : status.schedule === 'error' && departures.length === 0 ? (
+                <div className="schedule-empty">Impossible de charger les départs</div>
               ) : departures.length === 0 ? (
                 <div className="schedule-empty">Aucun départ prévu aujourd'hui</div>
               ) : (
                 departures.map((departure) => (
                   <div key={departure.id} className="schedule-item">
                     <div className="schedule-time">
-                      {departure.checkOutTime ? departure.checkOutTime.substring(0, 5) : '--:--'}
+                      {departure.daysLate > 0
+                        ? `En retard de ${departure.daysLate} j`
+                        : departure.checkOutTime ? departure.checkOutTime.substring(0, 5) : '--:--'}
                     </div>
                     <div className="schedule-details">
                       <div className="schedule-guest">{departure.guestName || 'Nom non disponible'}</div>
-                      <div className="schedule-room">{departure.roomNumber || 'Non assignée'}</div>
+                      <div className="schedule-room">{roomLabel(departure.roomNumber)}</div>
                     </div>
                     <div className={`schedule-status ${departure.status.toLowerCase()}`}>
                       {departure.status === 'CHECKED_OUT' ? 'Départ effectué' : 
@@ -685,8 +558,10 @@ const Dashboard = () => {
               <h3>Réservations en Attente ({pendingBookings.length})</h3>
             </div>
             <div className="schedule-list">
-              {scheduleLoading ? (
+              {status.schedule === 'loading' ? (
                 <div className="schedule-loading">Chargement des réservations en attente...</div>
+              ) : status.schedule === 'error' && pendingBookings.length === 0 ? (
+                <div className="schedule-empty">Impossible de charger les réservations</div>
               ) : pendingBookings.length === 0 ? (
                 <div className="schedule-empty">Aucune réservation en attente</div>
               ) : (
@@ -701,7 +576,7 @@ const Dashboard = () => {
                     <div className="schedule-details">
                       <div className="schedule-guest">{booking.guestName || 'Nom non disponible'}</div>
                       <div className="schedule-room">
-                        {booking.roomNumber || 'Non assignée'} • {booking.nights || 0} nuit{(booking.nights || 0) !== 1 ? 's' : ''}
+                        {roomLabel(booking.roomNumber)} • {booking.nights || 0} nuit{(booking.nights || 0) !== 1 ? 's' : ''}
                         {booking.needsRoomAssignment && <span className="needs-assignment"> • Besoin de chambre</span>}
                       </div>
                     </div>
@@ -724,13 +599,14 @@ const Dashboard = () => {
             )}
           </div>
           <div className="alerts-list">
-            {alertsLoading ? (
+            {status.alerts === 'loading' ? (
               <div className="alerts-loading">Chargement des alertes...</div>
+            ) : status.alerts === 'error' && alerts.length === 0 ? (
+              <div className="alerts-empty"><p>Impossible de charger les alertes</p></div>
             ) : alerts.length === 0 ? (
               <div className="alerts-empty">
                 <MdCheckCircle size={48} style={{ color: '#10B981', marginBottom: '1rem' }} />
                 <p>Aucune alerte pour le moment</p>
-                <span>Tout fonctionne parfaitement!</span>
               </div>
             ) : (
               alerts.map((alert) => (
@@ -739,28 +615,18 @@ const Dashboard = () => {
                     {getAlertIcon(alert.type)}
                   </div>
                   <div className="alert-content">
-                    <div className="alert-title">{translateAlertTitle(alert.title)}</div>
-                    <div className="alert-message">{translateAlertMessage(alert.message)}</div>
+                    <div className="alert-title">{alertTitle(alert.title)}</div>
+                    <div className="alert-message">{alertMessage(alert.message)}</div>
                     <div className="alert-time">{formatTimeAgo(alert.timestamp)}</div>
                   </div>
                   {alert.type === 'overdue_checkout' && alert.bookingId && (
                     <button
                       className="alert-action-btn"
-                      onClick={() => handleQuickCheckout(alert.bookingId)}
-                      disabled={processingCheckout.has(alert.bookingId)}
-                      title="Check out guest"
+                      onClick={() => handleAlertCheckOut(alert.bookingId)}
+                      title="Enregistrer le départ du client"
                     >
-                      {processingCheckout.has(alert.bookingId) ? (
-                        <>
-                          <MdCleaningServices size={16} />
-                          <span>Traitement...</span>
-                        </>
-                      ) : (
-                        <>
-                          <MdLogout size={16} />
-                          <span>Check Out</span>
-                        </>
-                      )}
+                      <MdLogout size={16} />
+                      <span>Check-out</span>
                     </button>
                   )}
                   {alert.type === 'checkin_required' && alert.bookingId && (
@@ -792,8 +658,10 @@ const Dashboard = () => {
           </button>
         </div>
         <div className="activity-list">
-          {activityLoading ? (
+          {status.activity === 'loading' ? (
             <div className="activity-loading">Chargement de l'activité...</div>
+          ) : status.activity === 'error' && recentActivity.length === 0 ? (
+            <div className="activity-empty"><p>Impossible de charger l'activité</p></div>
           ) : recentActivity.length === 0 ? (
             <div className="activity-empty">
               <p>Aucune activité récente à afficher</p>
@@ -807,13 +675,13 @@ const Dashboard = () => {
                 </div>
                 <div className="activity-content">
                   <p className="activity-desc">
-                    {activity.description ? translateActivityDescription(activity.description) : 'Activité sans description'}
+                    {activityText(activity.description)}
                   </p>
                   <div className="activity-meta">
                     <span className="activity-time">
                       {activity.timestamp ? formatActivityTime(activity.timestamp) : 'Date inconnue'}
                     </span>
-                    <span className="activity-user">par {activity.user || 'Système'}</span>
+                    <span className="activity-user">par {userLabel(activity.user)}</span>
                   </div>
                 </div>
               </div>

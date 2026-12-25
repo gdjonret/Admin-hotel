@@ -1,0 +1,61 @@
+.account-page {
+  max-width: 640px;
+  padding: 2rem 3rem;
+}
+
+.account-page h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 1.5rem;
+}
+
+.account-card {
+  margin: 0;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.5rem 1.5rem;
+}
+
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.account-row:last-child {
+  border-bottom: none;
+}
+
+.account-row dt {
+  color: #64748b;
+}
+
+.account-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.account-note {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .account-page {
+    padding: 1rem;
+  }
+}
+
+body.dark-mode .account-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-mode .account-row {
+  border-color: #334155;
+}

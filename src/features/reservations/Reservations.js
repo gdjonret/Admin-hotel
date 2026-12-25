@@ -243,12 +243,13 @@ const Reservations = () => {
     }
   }, []);
 
-  // Open the existing check-in workflow when arriving from a dashboard alert.
+  // Open the existing check-in or check-out window when arriving from a dashboard alert.
   useEffect(() => {
     if (handledUrlAction.current || reservations.length === 0) return;
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get("action") !== "checkin") return;
+    const modal = { checkin: 'CheckIn', checkout: 'CheckoutConfirm' }[params.get("action")];
+    if (!modal) return;
 
     const bookingId = params.get("bookingId");
     const reservation = reservations.find(
@@ -257,7 +258,7 @@ const Reservations = () => {
     if (!reservation) return;
 
     handledUrlAction.current = true;
-    openModal('CheckIn', reservation);
+    openModal(modal, reservation);
 
     const url = new URL(window.location);
     url.searchParams.delete("action");
@@ -547,7 +548,8 @@ const Reservations = () => {
       refetch();
     } catch (error) {
       console.error('Error during check-out:', error);
-      toast.error('There was an error processing the check-out. Please try again.');
+      const reason = error.response?.data;
+      toast.error(typeof reason === 'string' && reason ? reason : "Le départ n'a pas pu être enregistré. Veuillez réessayer.");
     }
   };
 

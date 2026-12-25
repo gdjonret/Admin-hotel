@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { MdVisibility, MdVisibilityOff, MdClose } from 'react-icons/md';
 import http from '../../api/http';
@@ -14,6 +14,8 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.has('expired');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,6 +62,12 @@ const Login = () => {
 
           <div className="form-wrapper">
             <h2 className="form-title">CONNEXION</h2>
+
+            {sessionExpired && !error && (
+              <div className="info-alert" role="status">
+                Votre session a expiré. Veuillez vous reconnecter.
+              </div>
+            )}
 
             {error && (
               <div className="error-alert">

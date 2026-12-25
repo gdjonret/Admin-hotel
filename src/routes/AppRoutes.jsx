@@ -21,13 +21,14 @@ const Staff = lazy(() => import('../features/staff').then(m => ({ default: m.Sta
 const Reports = lazy(() => import('../features/reports').then(m => ({ default: m.Reports })));
 const HelpDesk = lazy(() => import('../features/helpdesk').then(m => ({ default: m.HelpDesk })));
 const Messages = lazy(() => import('../features/messages').then(m => ({ default: m.Messages })));
+const Account = lazy(() => import('../features/account').then(m => ({ default: m.Account })));
 const Settings = lazy(() => import('../features/settings').then(m => ({ default: m.Settings })));
 
 // Error pages
 const NotFound = () => (
   <div className="error-container">
-    <h1>404 - Page Not Found</h1>
-    <p>The page you are looking for does not exist.</p>
+    <h1>Page introuvable</h1>
+    <p>La page demandée n'existe pas.</p>
   </div>
 );
 
@@ -54,6 +55,7 @@ function AppRoutes() {
         <Route path="/reports" element={<ProtectedRoute><AdminOnly><Reports /></AdminOnly></ProtectedRoute>} />
         <Route path="/helpdesk" element={<ProtectedRoute><HelpDesk /></ProtectedRoute>} />
         <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+        <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><AdminOnly><Settings /></AdminOnly></ProtectedRoute>} />
         
         {/* Health check endpoint */}

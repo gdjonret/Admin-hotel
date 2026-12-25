@@ -9,19 +9,24 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from 'recharts';
-import { MdTrendingUp, MdTrendingDown, MdWarning } from 'react-icons/md';
+import { MdWarning } from 'react-icons/md';
 import http from '../../api/http';
 
+// "ven. 25" on the axis, "vendredi 25 déc." in the tooltip
+const dayLabels = (date, fallback) => {
+  const day = date ? new Date(`${date}T00:00:00`) : null;
+  if (!day || Number.isNaN(day.getTime())) return { label: fallback, fullDate: fallback };
+  return {
+    label: day.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }),
+    fullDate: day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
+  };
+};
+
+const formatAverage = (total, days) =>
+  (days > 0 ? total / days : 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+
 const ReservationStatisticChart = () => {
-  const [data, setData] = useState([
-    { week: 'Lun', checkIn: 0, checkOut: 0 },
-    { week: 'Mar', checkIn: 0, checkOut: 0 },
-    { week: 'Mer', checkIn: 0, checkOut: 0 },
-    { week: 'Jeu', checkIn: 0, checkOut: 0 },
-    { week: 'Ven', checkIn: 0, checkOut: 0 },
-    { week: 'Sam', checkIn: 0, checkOut: 0 },
-    { week: 'Dim', checkIn: 0, checkOut: 0 }
-  ]);
+  const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -44,59 +49,10 @@ const ReservationStatisticChart = () => {
           if (validData.length === 0) {
             throw new Error('Données invalides reçues du serveur');
           }
-          // Map English day names to French
-          const dayMap = {
-            'Mon': 'Lun',
-            'Tue': 'Mar',
-            'Wed': 'Mer',
-            'Thu': 'Jeu',
-            'Fri': 'Ven',
-            'Sat': 'Sam',
-            'Sun': 'Dim'
-          };
-          
-          // Enhance data with full dates and French day names
-          const today = new Date();
-          const currentDay = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
-          const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
-          const monday = new Date(today);
-          monday.setDate(today.getDate() + mondayOffset);
-          
-          const enhancedData = validData.map((item) => {
-            const translatedDay = dayMap[item.week] || item.week;
-            let fullDate = translatedDay;
-            if (item.date) {
-              const dateObj = new Date(`${item.date}T00:00:00`);
-              if (!Number.isNaN(dateObj.getTime())) {
-                fullDate = dateObj.toLocaleDateString('fr-FR', {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric'
-                });
-              }
-            }
-            console.log(`📅 Translating: ${item.week} → ${translatedDay}`, item);
-            return {
-              ...item,
-              week: translatedDay,
-              fullDate,
-              isoDate: item.date || null
-            };
-          });
-          
-          // Reorder data to start with Monday (Lun)
-          const dayOrder = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-          const reorderedData = dayOrder
-            .map(day => {
-              const found = enhancedData.find(item => item.week === day);
-              // If day not found, create placeholder with 0 values
-              return found || { week: day, checkIn: 0, checkOut: 0, fullDate: day, isoDate: null };
-            });
-          
-          console.log('📊 Enhanced data:', enhancedData);
-          console.log('📊 Reordered data:', reorderedData);
-          
-          setData(reorderedData);
+          // Oldest day first, today last
+          setData(validData
+            .map((item) => ({ ...item, ...dayLabels(item.date, item.week) }))
+            .sort((a, b) => String(a.date).localeCompare(String(b.date))));
         } else {
           throw new Error('Aucune donnée disponible');
         }
@@ -114,32 +70,11 @@ const ReservationStatisticChart = () => {
     const interval = setInterval(fetchWeeklyData, 300000);
     return () => clearInterval(interval);
   }, []);
-  const [activeIndex, setActiveIndex] = useState(null);
-  
   // Calculate metrics with safe handling
   const totalCheckIns = data.reduce((sum, item) => sum + (item.checkIn || 0), 0);
   const totalCheckOuts = data.reduce((sum, item) => sum + (item.checkOut || 0), 0);
-  const avgCheckIns = data.length > 0 ? Math.round(totalCheckIns / data.length) : 0;
-  const avgCheckOuts = data.length > 0 ? Math.round(totalCheckOuts / data.length) : 0;
-  const peakDay = data.length > 0 
-    ? data.reduce((max, item) => (item.checkIn || 0) > (max.checkIn || 0) ? item : max, data[0])
-    : { week: 'N/A', checkIn: 0 };
-  
-  // Calculate trend with safe division (FIXED: include Thursday, handle zero division)
-  const firstHalf = data.slice(0, 3).reduce((sum, item) => sum + (item.checkIn || 0), 0) / 3;
-  const secondHalf = data.slice(3, 7).reduce((sum, item) => sum + (item.checkIn || 0), 0) / 4;
-  
-  let trend = 0;
-  let isPositiveTrend = false;
-  
-  if (firstHalf === 0) {
-    trend = secondHalf > 0 ? 100 : 0;
-    isPositiveTrend = secondHalf > 0;
-  } else {
-    const trendValue = ((secondHalf - firstHalf) / firstHalf * 100);
-    trend = parseFloat(trendValue.toFixed(1));
-    isPositiveTrend = trend > 0;
-  }
+  const avgCheckIns = data.length > 0 ? totalCheckIns / data.length : 0;
+  const peakDay = data.reduce((max, item) => (item.checkIn > (max?.checkIn || 0) ? item : max), null);
   
   // Custom tooltip
   const CustomTooltip = ({ active, payload, label }) => {
@@ -153,16 +88,16 @@ const ReservationStatisticChart = () => {
           <div className="tooltip-content">
             <div className="tooltip-item">
               <span className="tooltip-dot" style={{ backgroundColor: '#6366F1' }}></span>
-              <span className="tooltip-label">Check-Ins:</span>
+              <span className="tooltip-label">Arrivées :</span>
               <span className="tooltip-value">{payload[0].value}</span>
             </div>
             <div className="tooltip-item">
               <span className="tooltip-dot" style={{ backgroundColor: '#14B8A6' }}></span>
-              <span className="tooltip-label">Check-Outs:</span>
+              <span className="tooltip-label">Départs :</span>
               <span className="tooltip-value">{payload[1].value}</span>
             </div>
             <div className="tooltip-total">
-              Total: {payload[0].value + payload[1].value} réservations
+              Total : {payload[0].value + payload[1].value} mouvements
             </div>
           </div>
         </div>
@@ -236,18 +171,16 @@ const ReservationStatisticChart = () => {
     <div className="chart-container pro-chart">
       <div className="chart-header-pro">
         <div className="chart-title-section">
-          <h2 className="chart-title-pro">Statistiques Hebdomadaires des Réservations</h2>
-          <p className="chart-subtitle-pro">Performance des check-ins et check-outs</p>
+          <h2 className="chart-title-pro">Arrivées et Départs</h2>
+          <p className="chart-subtitle-pro">Les 7 derniers jours, aujourd'hui compris</p>
         </div>
         <div className="chart-metrics-badges">
-          <div className={`trend-badge ${isPositiveTrend ? 'positive' : 'negative'}`}>
-            {isPositiveTrend ? <MdTrendingUp size={16} /> : <MdTrendingDown size={16} />}
-            <span>{isPositiveTrend ? '+' : ''}{trend}%</span>
-          </div>
-          <div className="peak-badge">
-            <span className="peak-label">Pic:</span>
-            <span className="peak-value">{peakDay.week}</span>
-          </div>
+          {peakDay && (
+            <div className="peak-badge">
+              <span className="peak-label">Pic :</span>
+              <span className="peak-value">{peakDay.label}</span>
+            </div>
+          )}
         </div>
       </div>
       
@@ -260,14 +193,6 @@ const ReservationStatisticChart = () => {
             left: -20,
             bottom: 0,
           }}
-          onMouseMove={(state) => {
-            if (state.isTooltipActive) {
-              setActiveIndex(state.activeTooltipIndex);
-            } else {
-              setActiveIndex(null);
-            }
-          }}
-          onMouseLeave={() => setActiveIndex(null)}
         >
           <defs>
             {/* Enhanced gradients with multiple stops */}
@@ -299,7 +224,7 @@ const ReservationStatisticChart = () => {
           />
           
           <XAxis 
-            dataKey="week" 
+            dataKey="label"
             axisLine={false}
             tickLine={false}
             tick={{ fill: '#6B7280', fontSize: 13, fontWeight: 500 }}
@@ -311,6 +236,7 @@ const ReservationStatisticChart = () => {
             tickLine={false}
             tick={{ fill: '#6B7280', fontSize: 12 }}
             domain={[0, 'auto']}
+            allowDecimals={false}
             allowDataOverflow={false}
           />
           
@@ -320,13 +246,6 @@ const ReservationStatisticChart = () => {
             stroke="#9CA3AF" 
             strokeDasharray="5 5" 
             strokeWidth={1}
-            label={{ 
-              value: `Moy: ${avgCheckIns}`, 
-              position: 'right', 
-              fill: '#6B7280', 
-              fontSize: 11,
-              fontWeight: 600
-            }}
           />
           
           <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#E5E7EB', strokeWidth: 2 }} />
@@ -387,17 +306,10 @@ const ReservationStatisticChart = () => {
             </div>
           </div>
           <div className="stat-content-pro">
-            <div className="stat-label-pro">Check-ins totales</div>
+            <div className="stat-label-pro">Arrivées</div>
             <div className="stat-value-pro">{totalCheckIns}</div>
             <div className="stat-meta-pro" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <span className="stat-avg">Moy: {avgCheckIns}/jour</span>
-              {totalCheckOuts > 0 ? (
-                <span className={`stat-badge ${totalCheckIns > totalCheckOuts ? 'positive' : totalCheckIns < totalCheckOuts ? 'negative' : 'neutral'}`}>
-                  {totalCheckIns > totalCheckOuts ? '+' : ''}{Math.round((totalCheckIns / totalCheckOuts - 1) * 100)}%
-                </span>
-              ) : totalCheckIns > 0 ? (
-                <span className="stat-badge neutral" style={{ fontSize: '10px', padding: '2px 6px' }}>Ratio: N/A</span>
-              ) : null}
+              <span className="stat-avg">Moy : {formatAverage(totalCheckIns, data.length)}/jour</span>
             </div>
           </div>
         </div>
@@ -411,15 +323,10 @@ const ReservationStatisticChart = () => {
             </div>
           </div>
           <div className="stat-content-pro">
-            <div className="stat-label-pro">Check-outs totales</div>
+            <div className="stat-label-pro">Départs</div>
             <div className="stat-value-pro">{totalCheckOuts}</div>
             <div className="stat-meta-pro" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <span className="stat-avg">Moy: {avgCheckOuts}/jour</span>
-              {totalCheckIns > 0 ? (
-                <span className="stat-badge neutral">{Math.round((totalCheckOuts / totalCheckIns) * 100)}%</span>
-              ) : totalCheckOuts > 0 ? (
-                <span className="stat-badge neutral" style={{ fontSize: '10px', padding: '2px 6px' }}>Ratio: N/A</span>
-              ) : null}
+              <span className="stat-avg">Moy : {formatAverage(totalCheckOuts, data.length)}/jour</span>
             </div>
           </div>
         </div>

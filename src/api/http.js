@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { endSession, isSessionOver } from '../utils/session';
 
 // Create an axios instance with default config
 // Use the backend base URL without /api/admin suffix to allow both admin and public endpoints
@@ -40,6 +41,9 @@ http.interceptors.response.use(
       url: error.config?.url,
       message
     });
+    if (isSessionOver(error.response?.status, error.config?.url)) {
+      endSession();
+    }
     return Promise.reject(error);
   }
 );

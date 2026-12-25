@@ -7,13 +7,27 @@ import {
     MdLogout, 
     MdPerson,
     MdMenu,
-    MdSearch,
-    MdNotifications,
+    MdClose,
     MdKeyboardArrowDown
 } from "react-icons/md";
 import NotificationCenter from "./NotificationCenter";
 import { useAuth } from "../context/AuthContext";
 import { useRole } from "../hooks/useRole";
+import { useMessagesContext } from "../context/MessagesContext";
+
+// Same pages and names as the sidebar
+const MOBILE_LINKS = [
+    { to: '/', label: 'Tableau de bord' },
+    { to: '/messages', label: 'Messagerie' },
+    { to: '/reservations', label: 'Réservations' },
+    { to: '/rooms', label: 'Chambres' },
+    { to: '/room-types', label: 'Types de chambres', adminOnly: true },
+    { to: '/guests', label: 'Clients' },
+    { to: '/staff', label: 'Personnel', adminOnly: true },
+    { to: '/reports', label: 'Rapports', adminOnly: true },
+    { to: '/helpdesk', label: "Centre d'aide" },
+    { to: '/settings', label: 'Paramètres', adminOnly: true }
+];
 
 const Navbar = () => {
     const location = useLocation();
@@ -21,8 +35,10 @@ const Navbar = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
     const mobileMenuRef = useRef(null);
+    const mobileMenuButtonRef = useRef(null);
     const { user, logout } = useAuth();
     const { isAdmin } = useRole();
+    const { newCount } = useMessagesContext();
     
     
     // Close dropdown when clicking outside
@@ -31,7 +47,8 @@ const Navbar = () => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
                 setIsDropdownOpen(false);
             }
-            if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target)) {
+            if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target)
+                && !mobileMenuButtonRef.current?.contains(event.target)) {
                 setIsMobileMenuOpen(false);
             }
         };
@@ -42,6 +59,12 @@ const Navbar = () => {
         };
     }, []);
     
+    // Close the menus once a page has been chosen
+    useEffect(() => {
+        setIsMobileMenuOpen(false);
+        setIsDropdownOpen(false);
+    }, [location.pathname]);
+
     // Don't show navbar on auth pages
     if (location.pathname === '/login' || location.pathname === '/signup') {
         return null;
@@ -49,14 +72,21 @@ const Navbar = () => {
 
     return(
         <nav className="navbar">
-            <div className="mobile-menu-button" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-                <MdMenu size={24} />
-            </div>
+            <button
+                type="button"
+                ref={mobileMenuButtonRef}
+                className="mobile-menu-button"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+                aria-expanded={isMobileMenuOpen}
+            >
+                {isMobileMenuOpen ? <MdClose size={24} /> : <MdMenu size={24} />}
+            </button>
             
             <div className="nav-brand">
                 <Link to="/" className="brand">
                     <div className="hotel-logo">Hôtel Le Process</div>
-                    <span className="brand-text">Admin Portal</span>
+                    <span className="brand-text">Administration</span>
                 </Link>
             </div>
             
@@ -113,20 +143,21 @@ const Navbar = () => {
             {/* Mobile menu overlay */}
             {isMobileMenuOpen && (
                 <div className="mobile-menu" ref={mobileMenuRef}>
-                    <div className="mobile-menu-header">
-                        <div className="hotel-logo">Hôtel Le Process</div>
-                        <h3>Admin</h3>
-                    </div>
-                    <div className="mobile-nav-links">
-                        <Link to="/" className="mobile-nav-item">Dashboard</Link>
-                        <Link to="/reservations" className="mobile-nav-item">Reservations</Link>
-                        <Link to="/rooms" className="mobile-nav-item">Rooms</Link>
-                        <Link to="/guests" className="mobile-nav-item">Guests</Link>
-                        {isAdmin && <Link to="/staff" className="mobile-nav-item">Staff</Link>}
-                        {isAdmin && <Link to="/reports" className="mobile-nav-item">Reports</Link>}
-                        <Link to="/helpdesk" className="mobile-nav-item">Help Desk</Link>
-                        {isAdmin && <Link to="/settings" className="mobile-nav-item">Settings</Link>}
-                    </div>
+                    <nav className="mobile-nav-links" aria-label="Menu principal">
+                        {MOBILE_LINKS.filter(link => isAdmin || !link.adminOnly).map(link => (
+                            <Link
+                                key={link.to}
+                                to={link.to}
+                                className={`mobile-nav-item ${location.pathname === link.to ? 'active' : ''}`}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                            >
+                                {link.label}
+                                {link.to === '/messages' && newCount > 0 && (
+                                    <span className="mobile-nav-badge">{newCount > 99 ? '99+' : newCount}</span>
+                                )}
+                            </Link>
+                        ))}
+                    </nav>
                 </div>
             )}
         </nav>

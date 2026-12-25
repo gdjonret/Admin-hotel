@@ -12,6 +12,9 @@ import {
 } from 'recharts';
 import { MdWarning } from 'react-icons/md';
 import http from '../../api/http';
+import { todayYmdTZ } from '../../lib/dates';
+
+const DAY_NAMES = { Mon: 'Lun', Tue: 'Mar', Wed: 'Mer', Thu: 'Jeu', Fri: 'Ven', Sat: 'Sam', Sun: 'Dim' };
 
 const RoomStatsPieChart = () => {
   const [dailyData, setDailyData] = useState([]);
@@ -40,41 +43,12 @@ const RoomStatsPieChart = () => {
           if (validData.length === 0) {
             throw new Error('Données invalides reçues du serveur');
           }
-          // Map English day names to French
-          const dayMap = {
-            'Mon': 'Lun',
-            'Tue': 'Mar',
-            'Wed': 'Mer',
-            'Thu': 'Jeu',
-            'Fri': 'Ven',
-            'Sat': 'Sam',
-            'Sun': 'Dim'
-          };
-          
-          // Translate day names to French
-          const translatedData = response.data.map(item => ({
-            ...item,
-            day: dayMap[item.day] || item.day
-          }));
-          
-          // FIXED: Find today by matching day name instead of array index
-          // Start week with Monday (Lun)
-          const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-          const todayName = dayNames[new Date().getDay()];
-          
-          // Reorder data to start with Monday
-          const dayOrder = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-          const reorderedData = dayOrder
-            .map(day => translatedData.find(item => item.day === day))
-            .filter(item => item !== undefined);
-          
-          setDailyData(reorderedData);
-          const todayData = reorderedData.find(item => item.day === todayName) || reorderedData[0];
-          
-          console.log('📅 Today:', todayName, 'Found:', todayData?.day);
-          console.log('📅 Occupied rooms:', todayData?.occupiedRooms);
-          
-          setSelectedDay(todayData);
+          const days = validData
+            .map(item => ({ ...item, day: DAY_NAMES[item.day] || item.day }))
+            .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+          const today = todayYmdTZ('Africa/Ndjamena');
+          setDailyData(days);
+          setSelectedDay(days.find(item => item.date === today) || days[0]);
         } else {
           throw new Error('Aucune donnée disponible');
         }
@@ -92,7 +66,6 @@ const RoomStatsPieChart = () => {
     return () => clearInterval(interval);
   }, []);
   
-  const total = selectedDay?.totalRooms || 0;
   const occupancyRate = selectedDay?.occupancyRate || 0;
   
   // Determine occupancy level
@@ -114,16 +87,16 @@ const RoomStatsPieChart = () => {
           <div className="tooltip-content">
             <div className="tooltip-item">
               <span className="tooltip-dot" style={{ backgroundColor: '#6366F1' }}></span>
-              <span className="tooltip-label">Occupées:</span>
+              <span className="tooltip-label">{dayData.forecast ? 'Réservées' : 'Occupées'} :</span>
               <span className="tooltip-value">{dayData.occupiedRooms}</span>
             </div>
             <div className="tooltip-item">
               <span className="tooltip-dot" style={{ backgroundColor: '#10B981' }}></span>
-              <span className="tooltip-label">Disponibles:</span>
+              <span className="tooltip-label">Disponibles :</span>
               <span className="tooltip-value">{dayData.availableRooms}</span>
             </div>
             <div className="tooltip-total">
-              Occupation: {dayData.occupancyRate}%
+              Occupation : {dayData.occupancyRate}%
             </div>
           </div>
         </div>
@@ -198,7 +171,7 @@ const RoomStatsPieChart = () => {
       <div className="chart-header-pro">
         <div className="chart-title-section">
           <h2 className="chart-title-pro">Occupation Quotidienne des Chambres</h2>
-          <p className="chart-subtitle-pro">Tendances d'occupation hebdomadaires</p>
+          <p className="chart-subtitle-pro">Cette semaine ; en plus clair, les réservations des jours à venir</p>
         </div>
         <div className="occupancy-level-badge" style={{ backgroundColor: `${occupancyLevel.color}15`, color: occupancyLevel.color }}>
           <span className="level-dot" style={{ backgroundColor: occupancyLevel.color }}></span>
@@ -232,6 +205,7 @@ const RoomStatsPieChart = () => {
             axisLine={false}
             tickLine={false}
             tick={{ fill: '#6B7280', fontSize: 12 }}
+            allowDecimals={false}
           />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.05)' }} />
           <Legend 
@@ -244,14 +218,18 @@ const RoomStatsPieChart = () => {
             fill="url(#occupiedGradient)"
             radius={[0, 0, 0, 0]}
             name="Occupées"
-          />
+          >
+            {dailyData.map(item => <Cell key={item.date} fillOpacity={item.forecast ? 0.5 : 1} />)}
+          </Bar>
           <Bar 
             dataKey="availableRooms" 
             stackId="a" 
             fill="url(#availableGradient)"
             radius={[8, 8, 0, 0]}
             name="Disponibles"
-          />
+          >
+            {dailyData.map(item => <Cell key={item.date} fillOpacity={item.forecast ? 0.5 : 1} />)}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
       

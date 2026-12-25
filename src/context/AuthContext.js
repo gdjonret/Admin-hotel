@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import axios from 'axios';
+import { clearSession, isTokenExpired } from '../utils/session';
 
 const AuthContext = createContext();
 
@@ -20,7 +21,9 @@ export const AuthProvider = ({ children }) => {
     const token = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
     
-    if (token && storedUser) {
+    if (token && isTokenExpired(token)) {
+      clearSession();
+    } else if (token && storedUser) {
       try {
         const userData = JSON.parse(storedUser);
         setUser(userData);

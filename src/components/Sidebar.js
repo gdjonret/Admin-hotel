@@ -61,12 +61,12 @@ const Sidebar = () => {
                         </div>
                         <div className="brand-info">
                             <h2 className="brand-text">Hotel Admin</h2>
-                            <span className="brand-subtitle">Management Portal</span>
+                            <span className="brand-subtitle">Espace de gestion</span>
                         </div>
                     </div>
                     
                     {/* Collapse Toggle Button */}
-                    <button className="sidebar-toggle" onClick={toggleSidebar} title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+                    <button className="sidebar-toggle" onClick={toggleSidebar} title={isCollapsed ? "Ouvrir le menu" : "Réduire le menu"}>
                         {isCollapsed ? <MdChevronRight /> : <MdChevronLeft />}
                     </button>
                 </div>
@@ -264,7 +264,7 @@ const Sidebar = () => {
                                 <span className="badge-dot"></span>
                                 <span className="version-text">v1.0.0</span>
                             </div>
-                            <span className="copyright-text">© 2025 Hotel Admin</span>
+                            <span className="copyright-text">© {new Date().getFullYear()} Hôtel Le Process</span>
                         </div>
                     </div>
                 </div>
