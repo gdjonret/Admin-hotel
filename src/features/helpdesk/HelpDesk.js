@@ -13,13 +13,13 @@ const HelpDesk = () => {
   
   // Topics for sidebar
   const topics = [
-    { id: 'all', name: 'Tous les sujets', count: 23 },
+    { id: 'all', name: 'Tous les sujets', count: 22 },
     { id: 'reservations', name: 'Réservations', count: 6 },
     { id: 'rooms', name: 'Chambres', count: 4 },
     { id: 'payments', name: 'Paiements', count: 3 },
     { id: 'guests', name: 'Clients', count: 2 },
     { id: 'taxes', name: 'Taxes', count: 2 },
-    { id: 'reports', name: 'Rapports', count: 6 }
+    { id: 'reports', name: 'Rapports', count: 5 }
   ];
   
   // FAQs
@@ -157,43 +157,36 @@ const HelpDesk = () => {
     {
       id: 18,
       category: 'reports',
-      question: 'Comment générer des rapports ?',
-      answer: 'Allez dans Rapports → Sélectionnez le type de rapport (Revenus, Occupancy, Réservations, etc.) → Choisissez la période (aujourd\'hui, cette semaine, ce mois, personnalisée) → Cliquez sur "Générer" → Le rapport s\'affichera avec des graphiques et tableaux. Vous pouvez l\'exporter en PDF ou Excel.',
+      question: 'Que montre la page Rapports ?',
+      answer: 'La page Rapports (administrateurs seulement) résume un mois en trois parties : 1) Argent reçu - le total des paiements enregistrés, la comparaison avec le mois précédent et le montant de chaque jour. 2) Pays des clients - les réservations faites pendant le mois, par pays. 3) Chambres les plus vendues - les nuits vendues et le montant pour chaque type de chambre. Elle s\'ouvre sur le mois en cours ; choisissez un autre mois en haut de la page.',
       popular: true
     },
     {
       id: 19,
       category: 'reports',
-      question: 'Quels types de rapports sont disponibles ?',
-      answer: 'Le système offre plusieurs types de rapports : 1) Rapport de Revenus - Analyse des revenus par période, type de chambre, et méthode de paiement. 2) Rapport d\'Occupation - Taux d\'occupation quotidien, hebdomadaire et mensuel. 3) Rapport de Réservations - Statistiques sur les réservations (confirmées, annulées, no-shows). 4) Rapport de Paiements - Détails des transactions et méthodes de paiement. 5) Rapport de Performance - Vue d\'ensemble des KPIs de l\'hôtel.',
+      question: 'Pourquoi l\'argent reçu et le montant des chambres sont-ils différents ?',
+      answer: 'L\'argent reçu compte chaque paiement le jour où il est enregistré. Le montant des chambres compte le prix des nuits passées à l\'hôtel pendant le mois. Un client peut payer un mois et séjourner un autre mois, ou ne pas avoir encore payé : les deux totaux peuvent donc être différents.',
       popular: true
     },
     {
       id: 20,
       category: 'reports',
-      question: 'Comment interpréter le taux d\'occupation ?',
-      answer: 'Le taux d\'occupation indique le pourcentage de chambres occupées sur une période donnée. Formule: (Nombre de chambres occupées ÷ Nombre total de chambres) × 100. Par exemple, si vous avez 20 chambres et 15 sont occupées, le taux est de 75%. Un taux élevé (>80%) indique une bonne performance. Le rapport montre aussi l\'évolution dans le temps avec des graphiques.',
+      question: 'Que veut dire « 138 sur 300 » dans les nuits vendues ?',
+      answer: 'Cela veut dire que 138 nuits ont été vendues sur 300 possibles (nombre de chambres × nombre de jours). Pour le mois en cours, seuls les jours déjà passés et aujourd\'hui sont comptés.',
       popular: true
     },
     {
       id: 21,
       category: 'reports',
-      question: 'Comment analyser les revenus par type de chambre ?',
-      answer: 'Dans le rapport de Revenus, vous verrez une répartition par type de chambre (Standard, Deluxe, Suite). Cela vous permet d\'identifier quels types génèrent le plus de revenus. Utilisez ces données pour ajuster vos prix, promotions, ou allocation de chambres. Le rapport inclut aussi le RevPAR (Revenue Per Available Room) pour chaque type.',
+      question: 'Que veut dire « Non précisé » dans les pays ?',
+      answer: 'Ce sont les réservations où le pays du client n\'a pas été indiqué. Pour un rapport plus complet, remplissez le champ Pays quand vous créez ou modifiez une réservation. Les réservations annulées et les clients non venus ne sont pas comptés.',
       popular: false
     },
     {
       id: 22,
       category: 'reports',
-      question: 'Que signifie le RevPAR et comment l\'utiliser ?',
-      answer: 'RevPAR (Revenue Per Available Room) = Revenus totaux ÷ Nombre de chambres disponibles. C\'est un indicateur clé de performance qui combine le taux d\'occupation et le prix moyen. Un RevPAR élevé indique que vous maximisez vos revenus. Comparez votre RevPAR d\'un mois à l\'autre pour suivre les tendances et identifier les périodes creuses.',
-      popular: false
-    },
-    {
-      id: 23,
-      category: 'reports',
-      question: 'Comment exporter et partager les rapports ?',
-      answer: 'Après avoir généré un rapport, cliquez sur le bouton "Exporter" en haut à droite. Choisissez le format : PDF (idéal pour impression et présentation) ou Excel (pour analyse approfondie). Le fichier sera téléchargé automatiquement. Vous pouvez ensuite le partager par email ou l\'imprimer pour vos réunions de gestion.',
+      question: 'Comment imprimer un rapport ?',
+      answer: 'Choisissez le mois, puis cliquez sur "Imprimer" en haut à droite. Pour garder un fichier, choisissez "Enregistrer au format PDF" dans la fenêtre d\'impression.',
       popular: false
     }
   ];

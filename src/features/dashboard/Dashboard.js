@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './components/dashboard-minimal.css';
-// Not used here: the reports page and the room windows rely on these being loaded
+// Not used here: the room windows rely on these being loaded
 import '../../components/charts/charts.css';
 import '../../features/reservations/components/reservation-statistic.css';
 import { getDashboardStats } from '../../api/dashboard';
