@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './components/dashboard-minimal.css';
+// Not used here: the reports page and the room windows rely on these being loaded
 import '../../components/charts/charts.css';
 import '../../features/reservations/components/reservation-statistic.css';
-import '../../components/charts/pro-charts.css';
 import { getDashboardStats } from '../../api/dashboard';
 import eventBus, { EVENTS } from '../../utils/eventBus';
 import http from '../../api/http';
@@ -13,13 +13,10 @@ import {
   MdTrendingFlat,
   MdAdd,
   MdEventAvailable,
-  MdExpandMore,
   MdWarning
 } from 'react-icons/md';
-import ReservationStatisticChart from '../../components/charts/ReservationStatisticChart';
-import RoomStatsPieChart from '../../components/charts/RoomStatsPieChart';
 import { useRole } from '../../hooks/useRole';
-import { activityText, alertMessage, alertTitle, roomLabel, userLabel } from './dashboardText';
+import { alertMessage, alertTitle, roomLabel } from './dashboardText';
 import { hasArrived, hasLeft, isLate, movementsOf, tasksFrom } from './todaysWork';
 
 const TASKS_SHOWN = 4;
@@ -33,13 +30,10 @@ const Dashboard = () => {
   const [departures, setDepartures] = useState([]);
   const [pendingBookings, setPendingBookings] = useState([]);
   const [alerts, setAlerts] = useState([]);
-  const [recentActivity, setRecentActivity] = useState([]);
-  const [showAllActivity, setShowAllActivity] = useState(false);
   const [showAllTasks, setShowAllTasks] = useState(false);
-  const [showStatistics, setShowStatistics] = useState(false);
   // Per section: 'loading' the first time, then 'ready' or 'error'
   const [status, setStatus] = useState({
-    stats: 'loading', schedule: 'loading', alerts: 'loading', activity: 'loading'
+    stats: 'loading', schedule: 'loading', alerts: 'loading'
   });
 
   const load = useCallback(async (section, request) => {
@@ -72,12 +66,6 @@ const Dashboard = () => {
     setAlerts(response.data);
   }), [load]);
 
-  const loadActivity = useCallback(() => load('activity', async () => {
-    const limit = showAllActivity ? 50 : 10;
-    const response = await http.get(`/api/admin/dashboard/recent-activity?limit=${limit}`);
-    setRecentActivity(response.data);
-  }), [load, showAllActivity]);
-
   // Figures and today's schedule: every 5 minutes, and after an arrival or a departure
   useEffect(() => {
     const refresh = () => {
@@ -101,19 +89,10 @@ const Dashboard = () => {
     return () => clearInterval(interval);
   }, [loadAlerts]);
 
-  // Only needed once the statistics are open
-  useEffect(() => {
-    if (!showStatistics) return undefined;
-    loadActivity();
-    const interval = setInterval(loadActivity, 300000);
-    return () => clearInterval(interval);
-  }, [loadActivity, showStatistics]);
-
   const reloadAll = () => {
     loadStats();
     loadSchedule();
     loadAlerts();
-    if (showStatistics) loadActivity();
   };
 
   // Format FCFA currency
@@ -129,16 +108,6 @@ const Dashboard = () => {
       maximumFractionDigits: 0
     }).format(amount) + ' FCFA';
   };
-
-  // Day and time of an activity, at the hotel (Chad time)
-  const formatActivityTime = (timestamp) =>
-    new Date(timestamp).toLocaleString('fr-FR', {
-      timeZone: 'Africa/Ndjamena',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
 
   // Get trend icon and class
   const getTrendDisplay = (change) => {
@@ -404,94 +373,10 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`day-statistics-toggle ${showStatistics ? 'open' : ''}`}
-        aria-expanded={showStatistics}
-        onClick={() => setShowStatistics(!showStatistics)}
-      >
-        <MdExpandMore size={22} />
-        Statistiques et activité récente
-      </button>
-
-      {showStatistics && (
-        <div className="day-statistics">
-          {stats && isAdmin && (
-            <dl className="day-strip">
-              <div>
-                <dt>Réservations au total</dt>
-                <dd>{stats.totalReservations || 0}</dd>
-                <span>
-                  {stats.newReservationsLastWeek || 0} ces 7 derniers jours
-                </span>
-              </div>
-              <div>
-                <dt>Revenus du mois</dt>
-                <dd>{formatFCFA(stats.monthlyRevenue)}</dd>
-                {renderTrend(stats.monthlyRevenueChange, 'au mois dernier')}
-              </div>
-              <div>
-                <dt>Tarif moyen par nuit</dt>
-                <dd>{formatFCFA(stats.avgDailyRate)}</dd>
-                {renderTrend(stats.adrChange, 'au mois dernier')}
-              </div>
-              <div>
-                <dt title="RevPAR : revenu moyen par chambre et par nuit, occupée ou non">
-                  Revenu par chambre et par nuit
-                </dt>
-                <dd>{formatFCFA(stats.revPAR)}</dd>
-                {renderTrend(stats.revPARChange, 'au mois dernier')}
-              </div>
-            </dl>
-          )}
-
-          <div className="day-columns">
-            <ReservationStatisticChart />
-            <RoomStatsPieChart />
-          </div>
-
-          <section className="day-panel day-panel-body">
-            <div className="day-card-header">
-              <h2>Activité récente</h2>
-              <button
-                type="button"
-                className="day-row-btn"
-                onClick={() => setShowAllActivity(!showAllActivity)}
-              >
-                {showAllActivity ? 'Voir moins' : 'Voir tout'}
-              </button>
-            </div>
-            {status.activity === 'loading' ? (
-              <p className="day-empty">Chargement de l'activité...</p>
-            ) : recentActivity.length === 0 ? (
-              <p className="day-empty">
-                {status.activity === 'error'
-                  ? "Impossible de charger l'activité"
-                  : 'Aucune activité récente à afficher'}
-              </p>
-            ) : (
-              <ul className="day-list">
-                {recentActivity.map((activity) => (
-                  <li key={activity.id} className="day-row">
-                    <div className="day-row-text">
-                      <strong>{activityText(activity.description)}</strong>
-                      <span>
-                        {activity.timestamp ? formatActivityTime(activity.timestamp) : 'Date inconnue'}
-                        {' · '}par {userLabel(activity.user)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {isAdmin && (
-            <button type="button" className="day-link" onClick={() => navigate('/reports')}>
-              Voir tous les revenus dans Rapports
-            </button>
-          )}
-        </div>
+      {isAdmin && (
+        <button type="button" className="day-link" onClick={() => navigate('/reports')}>
+          Voir les statistiques et les revenus dans Rapports
+        </button>
       )}
     </div>
   );

@@ -8,8 +8,6 @@ let mockIsAdmin = true;
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }), { virtual: true });
 jest.mock('../../api/http', () => ({ __esModule: true, default: { get: jest.fn() } }));
 jest.mock('../../hooks/useRole', () => ({ useRole: () => ({ isAdmin: mockIsAdmin }) }));
-jest.mock('../../components/charts/ReservationStatisticChart', () => () => null);
-jest.mock('../../components/charts/RoomStatsPieChart', () => () => null);
 
 const answers = {
   stats: { occupiedRooms: 5, totalRooms: 12, availableRooms: 6, maintenanceRooms: 1, occupancyRate: 42, todaysRevenue: 285000, monthlyRevenue: 1 },
@@ -17,8 +15,7 @@ const answers = {
     { id: 2, guestName: 'Client B', roomNumber: '105', nights: 1, status: 'PENDING' }],
   'todays-departures': [{ id: 5, guestName: 'Client E', roomNumber: '102', daysLate: 1, status: 'CHECKED_IN' }],
   'pending-bookings': [{ id: 8 }],
-  alerts: [{ id: 'x', type: 'overdue_checkout', bookingId: 5, title: 'Départ en retard', message: 'Client E' }],
-  'recent-activity?limit=10': []
+  alerts: [{ id: 'x', type: 'overdue_checkout', bookingId: 5, title: 'Départ en retard', message: 'Client E' }]
 };
 
 const serve = (changes = {}) => http.get.mockImplementation((url) => {
@@ -56,13 +53,18 @@ test('each button opens the right reservation window', async () => {
   expect(screen.getByText('En retard de 1 jour')).toBeTruthy();
 });
 
-test('receptionists never see revenue, even in the statistics', async () => {
-  mockIsAdmin = false;
+test('only administrators see revenue and the link to the reports', async () => {
   serve();
+  const { unmount } = render(<Dashboard />);
+  fireEvent.click(await screen.findByRole('button', { name: /dans Rapports/ }));
+  expect(mockNavigate).toHaveBeenCalledWith('/reports');
+  expect(screen.getByText('Revenus du jour')).toBeTruthy();
+  unmount();
+
+  mockIsAdmin = false;
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole('button', { name: /Statistiques/ }));
-  await screen.findByText('Aucune activité récente à afficher');
-  expect(screen.queryByText(/Revenu|FCFA|Rapports/)).toBeNull();
+  await screen.findByText('Réservations totales');
+  expect(screen.queryByText(/Revenu|FCFA|Rapports/i)).toBeNull();
 });
 
 test('a quiet day says so, without empty panels', async () => {

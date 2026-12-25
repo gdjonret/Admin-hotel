@@ -374,13 +374,7 @@
   font-weight: 600;
 }
 
-/* Lists of alerts and recent activity */
-.day-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
+/* List of alerts */
 .day-list {
   list-style: none;
   margin: 0;
@@ -417,60 +411,13 @@
   color: #56625c;
 }
 
-/* Statistics, closed until asked for */
-.day-statistics-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  color: #1f4a37;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.day-statistics-toggle svg {
-  transition: transform 0.2s ease;
-}
-
-.day-statistics-toggle.open svg {
-  transform: rotate(180deg);
-}
-
-.day-statistics {
-  margin-top: 1rem;
-}
-
-.day-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-  align-items: start;
-  margin-bottom: 1.5rem;
-}
-
-.day-columns > * {
-  min-width: 0;
-}
-
-.day-panel-body .day-empty {
-  padding: 1rem 0;
-}
-
-.day-statistics .chart-header-pro {
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
 .dashboard-container button:focus-visible {
   outline: 2px solid #2d6a4f;
   outline-offset: 2px;
 }
 
 @media (max-width: 1240px) {
-  .day-layout,
-  .day-columns {
+  .day-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -543,18 +490,6 @@
     grid-row: 1 / span 4;
   }
 
-  .day-statistics .pro-chart {
-    padding: 1rem;
-  }
-
-  .day-statistics .chart-stats-pro {
-    grid-template-columns: 1fr !important;
-    gap: 0.75rem;
-  }
-
-  .day-statistics .stat-divider-pro {
-    display: none;
-  }
 }
 
 /* Also used by the reports page and the notification centre */
