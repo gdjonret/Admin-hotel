@@ -36,16 +36,21 @@ const check = (form) => {
   return errors;
 };
 
-/** room: the room chosen on the Chambres page. It is kept while its type stays the one chosen here. */
-export default function AddReservationModal({ room, onClose, onSubmitSuccess }) {
+/**
+ * room: the room chosen on the Chambres page. It is kept while its type stays the one chosen here.
+ * guest: the client chosen on the Clients page.
+ */
+export default function AddReservationModal({ room, guest, onClose, onSubmitSuccess }) {
   const { getRoomTypes, getRoomPrice } = useRooms();
   const { calculateTaxes } = useTaxCalculation();
-  const [form, setForm] = useState({ ...EMPTY, roomType: room?.type || '' });
+  const [form, setForm] = useState(() => ({
+    ...EMPTY, ...Object.fromEntries(Object.entries(guest || {}).map(([name, value]) => [name, value || ''])), roomType: room?.type || ''
+  }));
   const keepsRoom = Boolean(room) && form.roomType === room.type;
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
-  const [more, setMore] = useState({ address: false, request: false });
+  const [more, setMore] = useState({ address: Boolean(guest?.city || guest?.country), request: false });
 
   const today = todayYmdTZ('Africa/Ndjamena');
   const nights = nightsBetweenYmd(form.arrivalDate, form.departureDate);
@@ -146,7 +151,7 @@ export default function AddReservationModal({ room, onClose, onSubmitSuccess }) 
           <div className="fw-stack">
             {more.address && (
               <div className="fw-grid">
-                <TextField label="Pays" autoFocus {...field('country')} />
+                <TextField label="Pays" autoFocus={!guest} {...field('country')} />
                 <TextField label="Ville" {...field('city')} />
                 <TextField label="Code postal" {...field('zipCode')} />
               </div>

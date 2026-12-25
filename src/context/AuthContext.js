@@ -46,6 +46,13 @@ export const AuthProvider = ({ children }) => {
     axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
   };
 
+  /** Keeps the name at the top right once people have changed their own account. */
+  const updateMe = (changes) => {
+    const next = { ...user, ...changes };
+    localStorage.setItem('user', JSON.stringify(next));
+    setUser(next);
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -57,6 +64,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     login,
+    updateMe,
     logout,
     loading,
     isAuthenticated: !!user

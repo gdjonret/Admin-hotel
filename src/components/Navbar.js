@@ -14,7 +14,7 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const { isAdmin } = useRole();
-  const { newCount } = useMessagesContext();
+  const { unreadCount } = useMessagesContext();
   const { open: menuOpen, setOpen: setMenuOpen, ref: menuRef } = useMenu();
   const { open: accountOpen, setOpen: setAccountOpen, ref: accountRef } = useMenu();
 
@@ -32,7 +32,7 @@ export default function Navbar() {
         onClick={() => setMenuOpen(false)}>
         <Icon size={22} aria-hidden="true" />
         <span className="nv-label">{shortLabel || label}</span>
-        {counted && newCount > 0 && <span className="nv-count">{countText(newCount)}</span>}
+        {counted && unreadCount > 0 && <span className="nv-count">{countText(unreadCount)}</span>}
       </Link>
     </li>
   );

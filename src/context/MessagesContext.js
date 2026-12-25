@@ -4,20 +4,17 @@ const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_U
 
 const MessagesContext = createContext({
   unreadCount: 0,
-  newCount: 0,
   refreshUnreadCount: () => {}
 });
 
 export const MessagesProvider = ({ children }) => {
   const [unreadCount, setUnreadCount] = useState(0);
-  const [newCount, setNewCount] = useState(0);
 
   const refreshUnreadCount = useCallback(async () => {
     try {
       const token = localStorage.getItem('token');
       if (!token) {
         setUnreadCount(0);
-        setNewCount(0);
         return;
       }
 
@@ -34,11 +31,9 @@ export const MessagesProvider = ({ children }) => {
 
       const data = await response.json();
       setUnreadCount(data.unread ?? 0);
-      setNewCount(data.new ?? 0);
     } catch (error) {
       console.error('Error fetching message counts:', error);
       setUnreadCount(0);
-      setNewCount(0);
     }
   }, []);
 
@@ -53,7 +48,7 @@ export const MessagesProvider = ({ children }) => {
   }, [refreshUnreadCount]);
 
   return (
-    <MessagesContext.Provider value={{ unreadCount, newCount, refreshUnreadCount }}>
+    <MessagesContext.Provider value={{ unreadCount, refreshUnreadCount }}>
       {children}
     </MessagesContext.Provider>
   );

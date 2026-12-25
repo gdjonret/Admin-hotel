@@ -7,7 +7,7 @@ let mockParams;
 let mockIsAdmin = true;
 jest.mock('react-router-dom', () => {
   const { useState } = require('react');
-  return { useSearchParams: () => {
+  return { useLocation: () => ({ state: null }), useSearchParams: () => {
     const [params, setParams] = useState(mockParams);
     return [params, require('react').useCallback((next) => setParams(new URLSearchParams(next)), [])];
   } };

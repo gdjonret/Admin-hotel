@@ -13,7 +13,7 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const { logout } = useAuth();
   const { isAdmin } = useRole();
-  const { newCount } = useMessagesContext();
+  const { unreadCount } = useMessagesContext();
   const [collapsed, setCollapsed] = useState(false);
   const inRooms = ['/rooms', '/room-types'].includes(pathname);
   const [roomsOpen, setRoomsOpen] = useState(inRooms);
@@ -21,7 +21,7 @@ export default function Sidebar() {
   useEffect(() => { if (inRooms) setRoomsOpen(true); }, [inRooms]);
 
   const link = ({ to, label, Icon, counted }, inside = false) => {
-    const count = counted ? newCount : 0;
+    const count = counted ? unreadCount : 0;
     return (
       <li key={to}>
         <Link to={to} className={`nv-item ${pathname === to ? 'nv-current' : ''}`} title={collapsed ? label : undefined}

@@ -1,509 +1,172 @@
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MdSearch } from 'react-icons/md';
+import '../reservations/bookings.css';
 import './Messages.css';
-import { MdEmail, MdMarkEmailUnread, MdDone, MdPending, MdFilterList, MdSearch, MdRefresh, MdDelete, MdMoreVert } from 'react-icons/md';
+import { fetchGuests } from '../../api/guests';
+import { deleteMessage, fetchMessages, markAsRead } from '../../api/messages';
+import { QuestionWindow } from '../../components/forms/FormWindow';
 import { useMessagesContext } from '../../context/MessagesContext';
+import { useRole } from '../../hooks/useRole';
+import { toast } from '../../utils/toast';
+import { reasonOf } from '../reservations/bookings';
+import { excerpt, gmailUrl, longDate, matches, shortDate, toMessage } from './messageText';
 
-const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
-
-const STATUS_META = {
-  new: {
-    label: 'Nouveau',
-    icon: <MdMarkEmailUnread />,
-    className: 'status-new'
-  },
-  replied: {
-    label: 'Traité',
-    icon: <MdDone />,
-    className: 'status-replied'
-  }
-};
-
-const statusFilters = [
-  { id: 'all', label: 'Tous' },
-  { id: 'new', label: 'Nouveaux' },
-  { id: 'replied', label: 'Traités' }
-];
-
-// Helper function to decode HTML entities
-const decodeHtmlEntities = (text) => {
-  if (!text) return text;
-  
-  // Create a textarea element to decode HTML entities
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = text;
-  return textarea.value;
-};
-
-// Helper function to format relative time with proper timezone handling
-const formatRelativeTime = (dateString) => {
-  if (!dateString) return '';
-  
-  // Parse the ISO 8601 date string with timezone
-  const date = new Date(dateString);
-  const now = new Date();
-  
-  // Validate date
-  if (isNaN(date.getTime())) return 'Date invalide';
-  
-  // Calculate difference in milliseconds
-  const diffMs = now - date;
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  // Handle negative differences (future dates)
-  if (diffMs < 0) return 'À l\'instant';
-  
-  if (diffMins < 1) return 'À l\'instant';
-  if (diffMins < 60) return `Il y a ${diffMins} min`;
-  if (diffHours < 24) return `Il y a ${diffHours} h`;
-  if (diffDays === 1) return 'Hier';
-  if (diffDays < 7) return `Il y a ${diffDays} jours`;
-  return date.toLocaleDateString('fr-FR', { timeZone: 'Africa/Ndjamena' });
-};
-
-const formatFullDate = (dateString) => {
-  if (!dateString) return '—';
-  
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return 'Date invalide';
-  
-  return date.toLocaleString('fr-FR', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'Africa/Ndjamena'
-  });
-};
-
-const buildGmailComposeUrl = (email, subject = '') => {
-  const gmailUrl = new URL('https://mail.google.com/mail/');
-  gmailUrl.searchParams.set('view', 'cm');
-  gmailUrl.searchParams.set('fs', '1');
-  gmailUrl.searchParams.set('to', email || '');
-  if (subject) gmailUrl.searchParams.set('su', `Re: ${subject}`);
-  return gmailUrl.toString();
-};
-
-const Messages = () => {
+export default function Messages() {
+  const { isAdmin } = useRole();
+  const { unreadCount, refreshUnreadCount } = useMessagesContext();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [selectedMessageId, setSelectedMessageId] = useState(null);
-  const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef(null);
-  const { refreshUnreadCount } = useMessagesContext();
+  const [status, setStatus] = useState('loading');
+  const [guests, setGuests] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const title = useRef(null);
+  const lastRow = useRef(null);
 
-  // Fetch messages from backend
-  const fetchMessages = async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/api/admin/contact-messages`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch messages');
-      }
-      
-      const data = await response.json();
-      
-      // Transform backend data to match frontend format
-      const transformedMessages = data.map(msg => ({
-        id: msg.id,
-        sender: decodeHtmlEntities(msg.senderName),
-        senderEmail: msg.senderEmail,
-        subject: decodeHtmlEntities(msg.subject),
-        snippet: decodeHtmlEntities(msg.message.substring(0, 100) + (msg.message.length > 100 ? '...' : '')),
-        message: decodeHtmlEntities(msg.message),
-        time: formatRelativeTime(msg.createdAt),
-        status: msg.status.toLowerCase(),
-        channel: msg.channel.toLowerCase(),
-        isRead: msg.isRead,
-        createdAt: msg.createdAt
-      }));
-      
-      setMessages(transformedMessages);
-      refreshUnreadCount();
-
-      if (transformedMessages.length > 0) {
-        setSelectedMessageId((prev) => {
-          if (!prev) {
-            return transformedMessages[0].id;
-          }
-
-          const stillExists = transformedMessages.some((msg) => msg.id === prev);
-          return stillExists ? prev : transformedMessages[0].id;
-        });
-      } else {
-        setSelectedMessageId(null);
-      }
-    } catch (err) {
-      console.error('Error fetching messages:', err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      setMessages((await fetchMessages()).map(toMessage));
+      setStatus('ready');
+    } catch (error) {
+      setStatus('error');
     }
-  };
-
-  // Load messages on component mount
-  useEffect(() => {
-    fetchMessages();
   }, []);
 
-  const unreadCount = useMemo(() => messages.filter((msg) => msg.status === 'new').length, [messages]);
+  // The menu counts the unread messages every few seconds: a change means the list has changed too
+  useEffect(() => { load(); }, [load, unreadCount]);
 
-  const filteredMessages = useMemo(() => {
-    return messages.filter((msg) => {
-      const matchesStatus = statusFilter === 'all' || msg.status === statusFilter;
-      const term = searchTerm.trim().toLowerCase();
-      const matchesSearch =
-        term.length === 0 ||
-        msg.sender.toLowerCase().includes(term) ||
-        msg.subject.toLowerCase().includes(term) ||
-        msg.snippet.toLowerCase().includes(term);
+  // Only to say whether the sender is already a client
+  useEffect(() => { fetchGuests().then(setGuests).catch(() => {}); }, []);
 
-      return matchesStatus && matchesSearch;
-    });
-  }, [messages, statusFilter, searchTerm]);
+  const searching = search.trim() !== '';
+  const rows = searching ? messages.filter((message) => matches(message, search)) : messages;
+  const selected = messages.find((message) => message.id === selectedId);
+  const guest = selected && guests.find(({ email }) => email?.toLowerCase() === selected.email.toLowerCase());
 
   useEffect(() => {
-    if (filteredMessages.length === 0) {
-      setSelectedMessageId(null);
-      return;
-    }
+    if (selectedId == null) return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedId]);
 
-    setSelectedMessageId((prev) => {
-      if (!prev) {
-        return filteredMessages[0].id;
-      }
-
-      const exists = filteredMessages.some((msg) => msg.id === prev);
-      return exists ? prev : filteredMessages[0].id;
-    });
-  }, [filteredMessages]);
-
-  const selectedMessage = useMemo(
-    () => (selectedMessageId ? messages.find((msg) => msg.id === selectedMessageId) || null : null),
-    [messages, selectedMessageId]
-  );
-
-  const handleRefresh = () => {
-    fetchMessages();
+  const open = (message) => {
+    setSelectedId(message.id);
+    if (message.isRead) return;
+    // Once the server has kept it, the message and the number in the menu show it as read
+    markAsRead(message.id)
+      .then(() => {
+        setMessages((before) => before.map((item) => (item.id === message.id ? { ...item, isRead: true } : item)));
+        refreshUnreadCount();
+      })
+      .catch(() => {});
   };
 
-  const handleMarkAsRead = async (id) => {
-    try {
-      const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/api/admin/contact-messages/${id}/read`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+  const close = () => {
+    setSelectedId(null);
+    lastRow.current?.focus();
+  };
 
-      // Update local state
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === id
-            ? {
-                ...msg,
-                isRead: true
-              }
-            : msg
-        )
+  const remove = async () => {
+    setAsking(false);
+    setBusy(true);
+    try {
+      await deleteMessage(selected.id);
+      toast.success('Le message est supprimé.');
+      setSelectedId(null);
+    } catch (error) {
+      toast.error(reasonOf(error, "Le message n'a pas pu être supprimé. Veuillez réessayer."));
+    }
+    await load();
+    refreshUnreadCount();
+    setBusy(false);
+  };
+
+  const list = () => {
+    if (status === 'error' && messages.length === 0) {
+      return (
+        <div className="bk-message" role="alert">
+          <p>Les messages n'ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
+          <button type="button" className="bk-secondary" onClick={load}>Réessayer</button>
+        </div>
       );
-      refreshUnreadCount();
-    } catch (err) {
-      console.error('Error marking message as read:', err);
     }
+    if (status === 'loading') return <p className="bk-message" role="status">Chargement des messages…</p>;
+    if (rows.length === 0) {
+      return <p className="bk-message">{searching ? `Aucun message ne correspond à « ${search.trim()} ».` : 'Aucun message.'}</p>;
+    }
+    return (
+      <ul>
+        {rows.map((message) => (
+          <li key={message.id}>
+            <button
+              type="button"
+              className={[message.id === selectedId && 'bk-selected', !message.isRead && 'ms-new'].filter(Boolean).join(' ')}
+              aria-expanded={message.id === selectedId}
+              onClick={(event) => { lastRow.current = event.currentTarget; open(message); }}
+            >
+              <span className="ms-top">
+                <b>{message.name}{!message.isRead && <span className="ms-hidden"> (non lu)</span>}</b>
+                <time dateTime={message.createdAt}>{shortDate(message.createdAt)}</time>
+              </span>
+              <span className="ms-line">{message.subject}</span>
+              <span className="ms-line ms-excerpt">{excerpt(message.text)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
   };
-
-  const handleUpdateStatus = async (id, newStatus) => {
-    try {
-      const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/api/admin/contact-messages/${id}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      // Update local state
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === id
-            ? {
-                ...msg,
-                status: newStatus.toLowerCase()
-              }
-            : msg
-        )
-      );
-      refreshUnreadCount();
-    } catch (err) {
-      console.error('Error updating message status:', err);
-    }
-  };
-
-  const handleDeleteMessage = async (id) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce message ? Cette action est irréversible.')) {
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token');
-      await fetch(`${API_URL}/api/admin/contact-messages/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      // Remove from local state
-      setMessages((prev) => prev.filter((msg) => msg.id !== id));
-      setSelectedMessageId(null);
-      refreshUnreadCount();
-    } catch (err) {
-      console.error('Error deleting message:', err);
-      alert('Erreur lors de la suppression du message');
-    }
-  };
-
-  useEffect(() => {
-    if (selectedMessage && !selectedMessage.isRead) {
-      handleMarkAsRead(selectedMessage.id);
-    }
-  }, [selectedMessage]);
-
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setShowMenu(false);
-      }
-    };
-
-    if (showMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showMenu]);
 
   return (
-    <div className="messages-page">
-      <header className="messages-header">
+    <div className="bk-page">
+      <header className="bk-header ms-header">
         <div>
-          <h1>Messages du site web</h1>
-          <p>Messages reçus via le formulaire de contact du site public.</p>
+          <h1>Messagerie</h1>
+          <p>Messages envoyés depuis la page Contact du site</p>
         </div>
-        <div className="messages-header-actions">
-          <div className="unread-pill">
-            <MdMarkEmailUnread />
-            <span>{unreadCount} message{unreadCount > 1 ? 's' : ''} non lu{unreadCount > 1 ? 's' : ''}</span>
-          </div>
-          <button type="button" className="refresh-button" onClick={handleRefresh}>
-            <MdRefresh size={20} />
-            Actualiser
-          </button>
-        </div>
+        <label className="bk-search">
+          <MdSearch size={20} aria-hidden="true" />
+          <input type="search" aria-label="Rechercher un message" placeholder="Nom, sujet, texte…" value={search}
+            onChange={(event) => { setSearch(event.target.value); setSelectedId(null); }} />
+        </label>
       </header>
 
-      <section className="messages-toolbar">
-        <div className="search-bar">
-          <MdSearch />
-          <input
-            type="search"
-            placeholder="Rechercher un nom, un sujet ou un mot-clé..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <div className="filters">
-          <div className="filter-group">
-            <span><MdFilterList /> Filtrer par statut</span>
-            <div className="filter-chips">
-              {statusFilters.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  className={`chip ${statusFilter === filter.id ? 'active' : ''}`}
-                  onClick={() => setStatusFilter(filter.id)}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-          </div>
+      <section className="bk-box" aria-label="Messages">
+        <div className={`ms-panes${selected ? ' ms-open' : ''}`}>
+          <div className="ms-list">{list()}</div>
+          <article className="ms-read">
+            {selected ? (
+              <>
+                <button type="button" className="ms-back" onClick={close}>Retour aux messages</button>
+                <h2 ref={title} tabIndex={-1}>{selected.subject}</h2>
+                <p className="ms-sender"><b>{selected.name}</b> <span>{selected.email}</span></p>
+                <p className="bk-home">Reçu le {longDate(selected.createdAt)}</p>
+                {guest && (
+                  <p className="ms-known">
+                    Déjà client.{' '}
+                    <button type="button" onClick={() => navigate('/guests', { state: { guestId: guest.id } })}>Voir le client</button>
+                  </p>
+                )}
+                <div className="ms-text">{selected.text}</div>
+                <div className="ms-actions">
+                  <a className="bk-primary" href={gmailUrl(selected)} target="_blank" rel="noopener noreferrer">Répondre par e-mail</a>
+                  {isAdmin && <button type="button" className="ms-delete" disabled={busy} onClick={() => setAsking(true)}>Supprimer</button>}
+                </div>
+              </>
+            ) : rows.length > 0 && <p className="ms-none">Choisissez un message pour le lire.</p>}
+          </article>
         </div>
       </section>
 
-      <section className="messages-content">
-        {loading ? (
-          <div className="messages-empty">
-            <div className="empty-icon">⏳</div>
-            <h3>Chargement des messages...</h3>
-          </div>
-        ) : error ? (
-          <div className="messages-empty">
-            <div className="empty-icon">⚠️</div>
-            <h3>Erreur de chargement</h3>
-            <p>{error}</p>
-            <button onClick={handleRefresh} className="refresh-button">Réessayer</button>
-          </div>
-        ) : filteredMessages.length === 0 ? (
-          <div className="messages-empty">
-            <div className="empty-icon">📭</div>
-            <h3>Aucun message trouvé</h3>
-            <p>Essayez de modifier vos filtres ou votre recherche.</p>
-          </div>
-        ) : (
-          <div className="messages-layout">
-            <div className="messages-list-panel">
-              <header className="list-panel-header">
-                <h2>Conversations</h2>
-                <span>{filteredMessages.length} message{filteredMessages.length > 1 ? 's' : ''}</span>
-              </header>
-              <div className="messages-list">
-                {filteredMessages.map((msg) => {
-                  const statusMeta = STATUS_META[msg.status] || STATUS_META.new;
-                  const isActive = selectedMessageId === msg.id;
-
-                  return (
-                    <button
-                      key={msg.id}
-                      type="button"
-                      className={`message-summary ${msg.status} ${isActive ? 'active' : ''}`}
-                      onClick={() => setSelectedMessageId(msg.id)}
-                    >
-                      <div className="summary-top">
-                        <div className="summary-sender">
-                          <span className="summary-name">{msg.sender}</span>
-                          {!msg.isRead && <span className="summary-badge">●</span>}
-                        </div>
-                        <span className="summary-time">{msg.time}</span>
-                      </div>
-                      <p className="summary-subject">{msg.subject}</p>
-                      <p className="summary-snippet">{msg.snippet || msg.message}</p>
-                      <div className="summary-meta">
-                        <span className={`summary-status ${statusMeta.className}`}>{statusMeta.label}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="message-detail-panel">
-              {selectedMessage ? (
-                <div className="message-detail">
-                  <header className="detail-header">
-                    <div className="detail-title">
-                      <div className="detail-avatar">
-                        {selectedMessage.sender.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h2>{selectedMessage.sender}</h2>
-                        <a
-                          className="detail-email"
-                          href={buildGmailComposeUrl(selectedMessage.senderEmail)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {selectedMessage.senderEmail}
-                        </a>
-                      </div>
-                    </div>
-                    <div className="detail-meta">
-                      <span className="detail-date">Envoyé le {formatFullDate(selectedMessage.createdAt)}</span>
-                      <span className={`message-status ${STATUS_META[selectedMessage.status]?.className || STATUS_META.new.className}`}>
-                        {STATUS_META[selectedMessage.status]?.icon || STATUS_META.new.icon}
-                        <span>{STATUS_META[selectedMessage.status]?.label || STATUS_META.new.label}</span>
-                      </span>
-                      <div ref={menuRef} style={{position: 'relative'}}>
-                        <button
-                          className="dots-menu-btn"
-                          onClick={() => setShowMenu(!showMenu)}
-                        >
-                          ⋮
-                        </button>
-                        {showMenu && (
-                          <div className="dots-menu">
-                            <button onClick={() => {
-                              setShowMenu(false);
-                              handleDeleteMessage(selectedMessage.id);
-                            }}>
-                              Supprimer
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </header>
-
-                  <section className="detail-body">
-                    <h3>Objet</h3>
-                    <p>{selectedMessage.subject}</p>
-
-                    <h3>Message</h3>
-                    <article className="detail-message">
-                      <p>{selectedMessage.message}</p>
-                    </article>
-                  </section>
-
-                  <footer className="detail-footer">
-                    <div className="detail-actions">
-                      <button
-                        type="button"
-                        className="message-action primary"
-                        onClick={() => window.open(
-                          buildGmailComposeUrl(selectedMessage.senderEmail, selectedMessage.subject),
-                          '_blank',
-                          'noopener,noreferrer'
-                        )}
-                      >
-                        Répondre par email
-                      </button>
-
-                      {selectedMessage.status !== 'replied' && (
-                        <button
-                          type="button"
-                          className="message-action"
-                          onClick={() => handleUpdateStatus(selectedMessage.id, 'REPLIED')}
-                        >
-                          Marquer comme traité
-                        </button>
-                      )}
-                    </div>
-                  </footer>
-                </div>
-              ) : (
-                <div className="message-detail-empty">
-                  <div className="empty-icon">💬</div>
-                  <h3>Sélectionnez un message</h3>
-                  <p>Choisissez une conversation dans la liste pour afficher son contenu.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
+      {asking && selected && (
+        <QuestionWindow danger title="Supprimer ce message ?" confirmText="Supprimer" onCancel={() => setAsking(false)}
+          onConfirm={remove}>
+          <p>Le message de {selected.name} sera supprimé définitivement.</p>
+        </QuestionWindow>
+      )}
     </div>
   );
-};
-
-export default Messages;
+}

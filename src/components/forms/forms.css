@@ -509,6 +509,8 @@ body.fw-open {
 .fw .react-datepicker { border: 1px solid #c5cfca; border-radius: 8px; font-family: inherit; font-size: 0.875rem; box-shadow: 0 12px 32px rgba(23, 33, 28, 0.18); }
 .fw .react-datepicker__header { border-color: #e4e9e6; background: #f7f9f8; }
 .fw .react-datepicker__current-month { font-size: 0.9375rem; font-weight: 600; text-transform: capitalize; }
+.fw :is(.react-datepicker__month-select, .react-datepicker__year-select) { min-height: 34px; padding: 0 0.375rem; border: 1px solid #c5cfca; border-radius: 6px; background: #fff; color: #17211c; font: inherit; }
+.fw .react-datepicker__header:has(select) .react-datepicker__current-month { display: none; }
 .fw :is(.react-datepicker__day, .react-datepicker__day-name) { width: 2.25rem; line-height: 2.25rem; margin: 0.0625rem; }
 .fw :is(.react-datepicker__day--selected, .react-datepicker__day--keyboard-selected) { background: #2d6a4f; color: #fff; }
 
@@ -532,4 +534,9 @@ body.fw-open {
 .fw-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* On a phone, a number or an e-mail needs the whole line to be read */
+@media (max-width: 600px) {
+  .fw-contact > .fw-field:nth-child(n + 3) { grid-column: 1 / -1; }
 }

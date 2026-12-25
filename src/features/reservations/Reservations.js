@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { MdAdd, MdSearch } from 'react-icons/md';
 // These shared styles are also used by the windows below and by Chambres, Clients and Personnel
 import '../../styles/shared/modern-table.css';
@@ -49,6 +49,7 @@ export default function Reservations() {
   const { calculateTaxes } = useTaxCalculation();
   const { bookings, status, reload } = useBookings();
   const [params, setParams] = useSearchParams();
+  const { state: link } = useLocation();
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [shown, setShown] = useState(ROWS_SHOWN);
@@ -82,7 +83,7 @@ export default function Reservations() {
   useEffect(() => {
     if (!action) return;
     if (action === 'new') {
-      setOpenWindow({ name: 'add', room: rooms.find((room) => String(room.id) === linkedRoomId) });
+      setOpenWindow({ name: 'add', room: rooms.find((room) => String(room.id) === linkedRoomId), guest: link?.guest });
       setParams({ tab }, { replace: true });
       return;
     }
@@ -96,7 +97,7 @@ export default function Reservations() {
       toast.error("Cette réservation n'a pas été trouvée.");
     }
     setParams({ tab: booking ? tabOf(booking) : tab }, { replace: true });
-  }, [action, linkedId, linkedRoomId, status, bookings, rooms, tab, setParams]);
+  }, [action, linkedId, linkedRoomId, link, status, bookings, rooms, tab, setParams]);
 
   useEffect(() => {
     if (selectedId == null) return;
@@ -393,6 +394,7 @@ export default function Reservations() {
       {windowName === 'add' && (
         <AddReservationModal
           room={openWindow.room}
+          guest={openWindow.guest}
           onClose={closeWindow}
           onSubmitSuccess={async (created, keepsRoom) => {
             const { room } = openWindow;

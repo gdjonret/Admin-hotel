@@ -24,7 +24,9 @@ const Account = () => {
         ))}
       </dl>
       <p className="account-note">
-        Pour modifier ces informations ou votre mot de passe, adressez-vous à l'administrateur.
+        {user?.role === 'ADMIN'
+          ? 'Pour modifier ces informations ou votre mot de passe, ouvrez Paramètres.'
+          : "Pour modifier ces informations ou votre mot de passe, adressez-vous à l'administrateur."}
       </p>
     </div>
   );

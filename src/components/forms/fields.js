@@ -88,8 +88,13 @@ export function MoneyField({ label, error, help, ...rest }) {
   return <Field label={label} error={error} help={help}>{(tie) => <MoneyInput {...tie} {...rest} />}</Field>;
 }
 
-/** A day, kept as YYYY-MM-DD and shown as 25/12/2026. */
-export function DateField({ label, error, help, value, onChange, min, disabled, alignRight = false }) {
+const YEAR_CHOICE = {
+  showMonthDropdown: true, showYearDropdown: true, dropdownMode: 'select',
+  minDate: new Date(1980, 0, 1), maxDate: new Date(new Date().getFullYear() + 1, 11, 31)
+};
+
+/** A day, kept as YYYY-MM-DD and shown as 25/12/2026. chooseYear: the month and the year can be picked directly. */
+export function DateField({ label, error, help, value, onChange, min, disabled, alignRight = false, chooseYear = false }) {
   return (
     <Field label={label} error={error} help={help}>
       {(tie) => (
@@ -104,6 +109,7 @@ export function DateField({ label, error, help, value, onChange, min, disabled, 
             onChange={(date) => date && onChange(toYmd(date))}
             minDate={min ? parseYmd(min) : undefined}
             disabled={disabled}
+            {...(chooseYear && YEAR_CHOICE)}
             placeholderText="Choisir une date"
             popperProps={{ strategy: 'fixed' }}
             popperPlacement={alignRight ? 'bottom-end' : 'bottom-start'}
