@@ -4,14 +4,15 @@ import http from '../../../../api/http';
 import FormWindow, { Section, showFirstError } from '../../../../components/forms/FormWindow';
 import { DateField, PhoneField, SelectField, TextField } from '../../../../components/forms/fields';
 import { addDaysYmd, todayYmdTZ } from '../../../../lib/dates';
+import { formatRoomType } from '../../../../lib/formatters';
 
 const check = (form) => {
   const errors = {};
   if (!form.guestName?.trim()) errors.guestName = 'Entrez le nom du client';
   if (!form.email?.includes('@')) errors.email = 'Entrez une adresse e-mail complète';
-  if (!form.checkIn) errors.checkIn = "Choisissez la date d'arrivée";
+  if (!form.checkIn) errors.checkIn = "Choisissez la date d’arrivée";
   if (!form.checkOut) errors.checkOut = 'Choisissez la date de départ';
-  else if (form.checkIn && form.checkOut <= form.checkIn) errors.checkOut = "Le départ doit être après l'arrivée";
+  else if (form.checkIn && form.checkOut <= form.checkIn) errors.checkOut = "Le départ doit être après l’arrivée";
   if (!form.roomType) errors.roomType = 'Choisissez le type de chambre';
   return errors;
 };
@@ -72,12 +73,12 @@ export default function EditReservationModal({ reservation, onClose, onSave, onA
   };
 
   const room = () => {
-    if (typeChanged) return <span className="fw-muted">À choisir après avoir enregistré</span>;
+    if (typeChanged) return <span>À choisir ensuite</span>;
     return (
       <>
         <span>{form.roomNumber || 'À choisir'}</span>
         {!locked && (changed
-          ? <span className="fw-muted">Enregistrez avant de la changer</span>
+          ? <small>Enregistrez d’abord</small>
           : <button type="button" className="fw-link" onClick={onAssignRoom}>{form.roomNumber ? 'Changer' : 'Choisir'}</button>)}
       </>
     );
@@ -95,7 +96,7 @@ export default function EditReservationModal({ reservation, onClose, onSave, onA
         <>
           <button type="button" className="fw-button" onClick={onClose} disabled={saving}>Annuler</button>
           <button type="submit" className="fw-button fw-primary" disabled={saving}>
-            {saving ? 'Enregistrement…' : 'Enregistrer les changements'}
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </>
       )}
@@ -115,17 +116,17 @@ export default function EditReservationModal({ reservation, onClose, onSave, onA
           <DateField label="Arrivée" min={today} disabled={locked} {...field('checkIn')} />
           <DateField label="Départ" alignRight min={addDaysYmd(form.checkIn || today, 1)} disabled={locked} {...field('checkOut')} />
           <SelectField label="Type de chambre" disabled={locked} {...field('roomType')} onChange={changeType}
-            options={types.map((name) => [name, name.trim()])} />
+            options={types.map((name) => [name, formatRoomType(name)])} />
           <div className="fw-field">
             <span className="fw-label">Chambre</span>
-            <div className="fw-line" style={{ minHeight: 46 }}>{room()}</div>
+            <div className="fw-fixed">{room()}</div>
           </div>
           <TextField label="Adultes" type="number" min={1} inputMode="numeric" {...people('adults')} />
           <TextField label="Enfants" type="number" min={0} inputMode="numeric" {...people('kids')} />
         </div>
         {locked && (
           <p className="fw-note">
-            {reservation.status === 'CHECKED_IN' ? 'Le client est déjà arrivé' : 'Cette réservation est terminée'} : les dates et la chambre ne peuvent plus être modifiées ici.
+            {reservation.status === 'CHECKED_IN' ? 'Le client est déjà arrivé' : 'Cette réservation est terminée'} : les dates et la chambre ne changent plus.
           </p>
         )}
       </Section>
@@ -133,11 +134,11 @@ export default function EditReservationModal({ reservation, onClose, onSave, onA
       <Section title="Adresse et demande">
         <div className="fw-stack">
           <div className="fw-grid">
-            <TextField label="Pays" {...field('country')} />
-            <TextField label="Ville" {...field('city')} />
-            <TextField label="Code postal" {...field('zipCode')} />
+            <TextField label="Pays" optional {...field('country')} />
+            <TextField label="Ville" optional {...field('city')} />
+            <TextField label="Code postal" optional {...field('zipCode')} />
           </div>
-          <TextField label="Demande spéciale" multiline placeholder="Exemple : arrivée tard le soir" {...field('specialRequest')} />
+          <TextField label="Demande spéciale" optional multiline placeholder="Exemple : arrivée tard le soir" {...field('specialRequest')} />
         </div>
       </Section>
     </FormWindow>

@@ -16,7 +16,7 @@ const check = (form, before) => {
     ...(!kept && (digits.length < 10 || digits.length > 15) && { phone: 'Entrez un numéro complet, avec le code du pays' }),
     ...(form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim()) && { email: 'Entrez une adresse e-mail complète' }),
     ...(!form.position.trim() && { position: 'Entrez le poste' }),
-    ...(!form.joinDate && { joinDate: "Choisissez la date d'embauche" })
+    ...(!form.joinDate && { joinDate: "Choisissez la date d’embauche" })
   };
 };
 
@@ -55,7 +55,7 @@ export default function StaffForm({ person, positions, onSave, onClose }) {
     try {
       await onSave({ ...form, email: form.email.trim() || null, salary: form.salary === '' ? null : form.salary });
     } catch (error) {
-      setProblem(reasonOf(error, "L'employé n'a pas pu être enregistré. Veuillez réessayer."));
+      setProblem(reasonOf(error, "L’employé n’a pas pu être enregistré. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -63,7 +63,7 @@ export default function StaffForm({ person, positions, onSave, onClose }) {
   return (
     <FormWindow
       size="medium"
-      title={person ? "Modifier l'employé" : 'Ajouter un employé'}
+      title={person ? "Modifier l’employé" : 'Ajouter un employé'}
       error={problem}
       busy={saving}
       onClose={onClose}
@@ -82,21 +82,24 @@ export default function StaffForm({ person, positions, onSave, onClose }) {
           <TextField label="Prénom" maxLength={80} autoComplete="off" {...field('firstName')} />
           <TextField label="Nom" maxLength={80} autoComplete="off" {...field('lastName')} />
           <PhoneField label="Téléphone" {...field('phone')} />
-          <TextField label="E-mail (facultatif)" type="email" maxLength={160} autoComplete="off" {...field('email')} />
+          <TextField label="E-mail" optional type="email" maxLength={160} autoComplete="off" {...field('email')} />
         </div>
       </Section>
       <Section title="Travail">
         <div className="fw-stack">
           <div className="fw-grid">
             <TextField label="Poste" maxLength={100} autoComplete="off" list={jobs} {...field('position')} />
-            <MoneyField label="Salaire (FCFA, facultatif)" {...field('salary')} />
-            <DateField label="Date d'embauche" chooseYear {...field('joinDate')} />
+            <MoneyField label="Salaire (FCFA)" optional {...field('salary')} />
+            <DateField label="Date d’embauche" chooseYear {...field('joinDate')} />
           </div>
           <datalist id={jobs}>{positions.map((position) => <option key={position} value={position} />)}</datalist>
-          <div className="fw-segments" role="group" aria-label="Statut">
-            {Object.entries(STATUS).map(([id, { label }]) => (
-              <button key={id} type="button" aria-pressed={form.status === id} onClick={() => set('status')(id)}>{label}</button>
-            ))}
+          <div className="fw-field">
+            <span className="fw-label" id={`${jobs}-status`}>Situation</span>
+            <div className="fw-segments" role="group" aria-labelledby={`${jobs}-status`}>
+              {Object.entries(STATUS).map(([id, { label }]) => (
+                <button key={id} type="button" aria-pressed={form.status === id} onClick={() => set('status')(id)}>{label}</button>
+              ))}
+            </div>
           </div>
         </div>
       </Section>

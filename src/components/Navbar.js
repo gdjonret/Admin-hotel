@@ -78,7 +78,7 @@ export default function Navbar() {
               <p className="nv-who"><strong>{name}</strong>{user?.email && <span>{user.email}</span>}</p>
               <Link to="/account" onClick={() => setAccountOpen(false)}><MdPerson size={20} aria-hidden="true" /> Mon profil</Link>
               {isAdmin && <Link to="/settings" onClick={() => setAccountOpen(false)}><MdSettings size={20} aria-hidden="true" /> Paramètres</Link>}
-              <button type="button" className="nv-leave" onClick={logout}><MdLogout size={20} aria-hidden="true" /> Déconnexion</button>
+              <button type="button" onClick={logout}><MdLogout size={20} aria-hidden="true" /> Déconnexion</button>
             </div>
           )}
         </div>

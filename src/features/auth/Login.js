@@ -25,7 +25,7 @@ export default function Login() {
   const signIn = async (event) => {
     event.preventDefault();
     if (!username.trim() || !password) {
-      setProblem("Entrez votre nom d'utilisateur et votre mot de passe.");
+      setProblem("Entrez votre nom d’utilisateur et votre mot de passe.");
       form.current.querySelector(username.trim() ? '[name="password"]' : '[name="username"]').focus();
       return;
     }
@@ -53,7 +53,7 @@ export default function Login() {
         )}
         {problem && <p className="login-problem" role="alert">{problem}</p>}
 
-        <TextField label="Nom d'utilisateur ou e-mail" name="username" autoComplete="username" autoCapitalize="none"
+        <TextField label="Nom d’utilisateur ou e-mail" name="username" autoComplete="username" autoCapitalize="none"
           spellCheck={false} autoFocus value={username} onChange={setUsername} />
         <Field label="Mot de passe">
           {(tie) => (
@@ -69,10 +69,10 @@ export default function Login() {
 
         <button type="submit" className="fw-button fw-primary" disabled={sending}>{sending ? 'Connexion…' : 'Se connecter'}</button>
 
-        <button type="button" className="login-link" aria-expanded={forgotten} onClick={() => setForgotten(!forgotten)}>Mot de passe oublié ?</button>
+        <button type="button" className="login-link" aria-expanded={forgotten} onClick={() => setForgotten(!forgotten)}>Mot de passe oublié ?</button>
         {forgotten && (
           <p className="login-help" role="status">
-            Demandez à un administrateur de l'hôtel : il peut vous en donner un nouveau dans Paramètres.
+            Demandez à un administrateur de l’hôtel : il peut vous en donner un nouveau dans Paramètres.
           </p>
         )}
       </form>

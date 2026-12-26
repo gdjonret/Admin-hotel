@@ -58,11 +58,11 @@ const openArrival = async (reservation = booking) => {
 
 test('an arrival needs a time, then asks before it records the payment', async () => {
   const onConfirm = await openArrival();
-  click("Enregistrer l'arrivée");
-  expect(screen.getByText("Entrez l'heure d'arrivée")).toBeTruthy();
+  click("Enregistrer l’arrivée");
+  expect(screen.getByText("Entrez l’heure d’arrivée")).toBeTruthy();
   type('Heures', '14'); type('Minutes', '5');
   click('Tout payer');
-  click("Enregistrer l'arrivée");
+  click("Enregistrer l’arrivée");
   expect(onConfirm).not.toHaveBeenCalled();
   click('Confirmer', question());
   await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
@@ -76,7 +76,7 @@ test('an arrival never records more than what is left', async () => {
   type('Heures', '14'); type('Minutes', '00');
   click('Une partie');
   type('Montant (FCFA)', '60 000');
-  click("Enregistrer l'arrivée");
+  click("Enregistrer l’arrivée");
   expect(screen.getByText(/dépasse le reste à payer/)).toBeTruthy();
   expect(screen.queryByRole('alertdialog')).toBeNull();
   expect(onConfirm).not.toHaveBeenCalled();
@@ -87,14 +87,14 @@ test('a better room keeps the agreed price unless told otherwise', async () => {
   click('Surclasser');
   fireEvent.click(screen.getByRole('radio', { name: /012/ }));
   type('Heures', '14'); type('Minutes', '00');
-  click("Enregistrer l'arrivée");
-  expect(screen.getByText(/Attribuez d'abord la chambre 012/)).toBeTruthy();
+  click("Enregistrer l’arrivée");
+  expect(screen.getByText(/Attribuez d’abord la chambre 012/)).toBeTruthy();
   click('Attribuer la chambre 012');
   await waitFor(() => expect(http.post).toHaveBeenCalledWith('/api/admin/bookings/7/upgrade-room', { roomId: 2 }));
   fireEvent.click(await screen.findByRole('radio', { name: /Prix de la nouvelle chambre/ }));
   expect(screen.getAllByText(/^75.000 FCFA$/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole('radio', { name: /Garder le prix convenu/ }));
-  click("Enregistrer l'arrivée");
+  click("Enregistrer l’arrivée");
   click('Continuer sans paiement', question());
   await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
     roomNumber: '012', updatedTotalPrice: 60000, upgradePriceChoice: 'KEEP_AGREED', amountPaid: 0, paymentStatus: 'PENDING'
@@ -144,7 +144,7 @@ test('a late departure bills the nights really spent, and only administrators gi
   mockIsAdmin = false;
   openDeparture({ checkOutDate: day(-1) });
   expect(screen.getByText('2 nuits × 25 000')).toBeTruthy();
-  expect(screen.queryByLabelText('Réduction (FCFA)')).toBeNull();
+  expect(screen.queryByLabelText(/^Réduction/)).toBeNull();
 });
 
 test.each([
@@ -179,7 +179,7 @@ test('the staff note is sent, and read in the details but not on the receipt', a
 
 test('a discount is taken off what the guest pays', async () => {
   const onConfirm = openDeparture({ checkOutDate: today });
-  type('Réduction (FCFA)', '1000');
+  type('Réduction (FCFA) (facultatif)', '1000');
   click('Tout payer');
   click('Enregistrer le départ');
   click('Confirmer', question());
@@ -189,16 +189,16 @@ test('a discount is taken off what the guest pays', async () => {
 
 test('a discount that goes below what is already paid is explained', () => {
   const onConfirm = openDeparture({ checkOutDate: today, amountPaid: 55000 });
-  type('Réduction (FCFA)', '1000');
+  type('Réduction (FCFA) (facultatif)', '1000');
   click('Enregistrer le départ');
-  expect(screen.getByRole('alert').textContent).toMatch(/a déjà payé 55.000 FCFA/);
+  expect(screen.getByRole('alert').textContent).toMatch(/a déjà payé 55.000.FCFA/);
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
 test('a new booking says what is missing, next to each field', async () => {
   render(<AddReservationModal onClose={jest.fn()} onSubmitSuccess={jest.fn()} />);
   click('Créer la réservation');
-  ['Entrez le prénom', 'Entrez une adresse e-mail complète', "Choisissez la date d'arrivée", 'Choisissez un type de chambre']
+  ['Entrez le prénom', 'Entrez une adresse e-mail complète', "Choisissez la date d’arrivée", 'Choisissez un type de chambre']
     .forEach((text) => expect(screen.getByText(text)).toBeTruthy());
   expect(createBookingFromPublicForm).not.toHaveBeenCalled();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Prénom')));
@@ -208,9 +208,9 @@ test('changing the type of room releases the room', async () => {
   http.get.mockResolvedValue({ data: [{ name: 'Deluxe Room', active: true }, { name: 'STANDARD SINGLE ', active: true }] });
   const onSave = jest.fn().mockResolvedValue();
   render(<EditReservationModal reservation={booking} onClose={jest.fn()} onSave={onSave} onAssignRoom={jest.fn()} />);
-  await screen.findByRole('option', { name: 'STANDARD SINGLE' });
+  await screen.findByRole('option', { name: 'Chambre Standard' });
   type('Type de chambre', 'STANDARD SINGLE ');
-  click('Enregistrer les changements');
+  click('Enregistrer');
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ roomType: 'STANDARD SINGLE ', roomNumber: null })));
   await act(async () => {});
 });
@@ -250,4 +250,11 @@ test('the lines of a bill always add up to its total', () => {
   expect(amounts(rows).map(([, amount]) => amount)).toEqual([75000, 2000, 10000]);
   expect(rows[2][0]).toBe('Autres frais');
   expect(left).toBe(62000);
+});
+
+test('what has to be done with the guest is never ticked in advance, and never blocks', async () => {
+  await openArrival();
+  const boxes = screen.getAllByRole('checkbox');
+  expect(boxes).toHaveLength(3);
+  expect(boxes.every((box) => !box.checked)).toBe(true);
 });

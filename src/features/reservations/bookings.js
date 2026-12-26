@@ -1,6 +1,7 @@
 // Sorts and names the bookings for the Réservations page, following the hotel's rules.
 import { nightsBetweenYmd } from '../../lib/dates';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatNumber } from '../../lib/formatters';
+import { EXPECTED, GOOD, LATE, QUIET, TODAY } from '../../lib/statusColors';
 
 export const CURRENT = 'all';
 export const PAST = 'past';
@@ -37,34 +38,28 @@ export const toBooking = (raw) => ({
   specialRequests: raw.specialRequests || ''
 });
 
-const RED = '#c8402f';
-const AMBER = '#d9962b';
-const GREEN = '#2d6a4f';
-const LIGHT_GREEN = '#8fbfa3';
-const GREY = '#b3beb8';
-
 /** Label, colour and rank: the lowest rank needs attention first. */
 export const statusOf = (booking, today) => {
   const { status, checkInDate, checkOutDate } = booking;
   switch (status) {
     case 'CHECKED_IN':
-      if (checkOutDate < today) return { label: 'Départ en retard', color: RED, rank: 0 };
-      if (checkOutDate === today) return { label: "Part aujourd'hui", color: AMBER, rank: 1 };
-      return { label: 'En séjour', color: GREEN, rank: 2 };
+      if (checkOutDate < today) return { label: 'Départ en retard', color: LATE, rank: 0 };
+      if (checkOutDate === today) return { label: "Départ aujourd’hui", color: TODAY, rank: 1 };
+      return { label: 'En séjour', color: GOOD, rank: 2 };
     case 'CONFIRMED':
-      if (checkInDate < today) return { label: 'Arrivée en retard', color: RED, rank: 0 };
-      if (checkInDate === today) return { label: "Arrive aujourd'hui", color: AMBER, rank: 1 };
-      return { label: 'Confirmée', color: LIGHT_GREEN, rank: 4 };
+      if (checkInDate < today) return { label: 'Arrivée en retard', color: LATE, rank: 0 };
+      if (checkInDate === today) return { label: "Arrivée aujourd’hui", color: TODAY, rank: 1 };
+      return { label: 'Confirmée', color: EXPECTED, rank: 4 };
     case 'PENDING':
-      if (checkInDate < today) return { label: 'À confirmer', color: RED, rank: 0 };
-      if (checkInDate === today) return { label: 'À confirmer', color: AMBER, rank: 1 };
-      return { label: 'À confirmer', color: GREY, rank: 3 };
+      if (checkInDate < today) return { label: 'À confirmer', color: LATE, rank: 0 };
+      if (checkInDate === today) return { label: 'À confirmer', color: TODAY, rank: 1 };
+      return { label: 'À confirmer', color: TODAY, rank: 3 };
     case 'CHECKED_OUT':
-      return { label: 'Séjour terminé', color: GREEN, rank: 5 };
+      return { label: 'Séjour terminé', color: QUIET, rank: 5 };
     case 'NO_SHOW':
-      return { label: 'Absent', color: AMBER, rank: 6 };
+      return { label: 'Absent', color: QUIET, rank: 6 };
     default:
-      return { label: 'Annulée', color: GREY, rank: 6 };
+      return { label: 'Annulée', color: QUIET, rank: 6 };
   }
 };
 
@@ -100,8 +95,18 @@ export const matches = (booking, search) => {
     || (isPhone && digits(booking.guestPhone).includes(number));
 };
 
-export const rowsFor = (bookings, tab, search, today) => bookings
-  .filter((booking) => (plain(search) ? matches(booking, search) : tabOf(booking) === tab))
+/** What the home page can ask to see alone in the first list. */
+export const FILTERS = {
+  pending: { label: 'Réservations à confirmer', empty: 'Aucune réservation à confirmer.', keeps: (booking) => booking.status === 'PENDING' },
+  'no-room': {
+    label: 'Réservations sans chambre',
+    empty: 'Toutes les réservations ont une chambre.',
+    keeps: (booking) => ['PENDING', 'CONFIRMED'].includes(booking.status) && !booking.roomNumber
+  }
+};
+
+export const rowsFor = (bookings, tab, search, today, filter) => bookings
+  .filter((booking) => (plain(search) ? matches(booking, search) : tabOf(booking) === tab && (!filter || filter.keeps(booking))))
   .sort(byAttention(today));
 
 const parts = (ymd) => {
@@ -127,17 +132,23 @@ export const stayText = ([from, to], today) => {
 
 export const countNights = (nights) => `${nights} nuit${nights > 1 ? 's' : ''}`;
 
+/** « Prévu le 25 décembre. 1 nuit de plus est comptée. » */
+export const lateText = (checkOutDate, today) => {
+  const nights = nightsBetweenYmd(checkOutDate, today);
+  return `Prévu le ${stayText([checkOutDate, checkOutDate], today)}. ${countNights(nights)} de plus ${nights > 1 ? 'sont comptées' : 'est comptée'}.`;
+};
+
 export const nightsText = ([from, to]) => {
   const nights = nightsBetweenYmd(from, to);
   return nights > 0 ? countNights(nights) : '';
 };
 
 /** « 2 nuits × 25 000 », the first line of every invoice. */
-export const nightsPrice = (nights, rate) => `${countNights(nights)} × ${formatFCFA(rate).replace(' FCFA', '')}`;
+export const nightsPrice = (nights, rate) => `${countNights(nights)} × ${formatNumber(rate)}`;
 
 /** One invoice line per tax. */
 export const taxLines = (breakdown) => (breakdown?.taxes || []).map((tax) => [
-  `${tax.name} (${tax.type === 'PERCENTAGE' ? `${tax.rate} %` : formatFCFA(tax.rate)})`, formatFCFA(tax.amount)
+  `${tax.name} (${tax.type === 'PERCENTAGE' ? `${tax.rate} %` : formatFCFA(tax.rate)})`, formatFCFA(tax.amount)
 ]);
 
 export const chargeName = (charge) => charge.label || charge.name || charge.description || charge.service || 'Frais';
@@ -160,12 +171,28 @@ export const chargesOf = (booking) => {
   }
 };
 
+/** Nights spent after the departure date: the departure window bills them. */
+export const extraNightsOf = (booking, today) =>
+  (booking?.status === 'CHECKED_IN' && booking.checkOutDate < today ? nightsBetweenYmd(booking.checkOutDate, today) : 0);
+
+/** The nights to bill for a guest who stays after the departure date, as the departure window counts them. */
+const lateStay = (booking, calculateTaxes, today) => {
+  if (!extraNightsOf(booking, today)) return null;
+  const nights = nightsBetweenYmd(booking.actualCheckInDate || booking.checkInDate, today);
+  const rate = Number(booking.pricePerNight || 0);
+  const extras = chargesOf(booking).reduce((sum, charge) => sum + (Number(charge.amount || charge.price) || 0), 0);
+  return rate ? { nights, taxes: calculateTaxes(rate, nights, extras) } : null;
+};
+
 /**
  * What the booking costs. Once the guest has arrived the server's total is the one
- * that counts: it holds the nights agreed at arrival and the extra charges.
+ * that counts: it holds the nights agreed at arrival and the extra charges. With today's
+ * date, the nights of a guest who is late to leave are added.
  */
-export const totalOf = (booking, calculateTaxes, getRoomPrice) => {
+export const totalOf = (booking, calculateTaxes, getRoomPrice, today) => {
   if (!booking) return 0;
+  const late = today && lateStay(booking, calculateTaxes, today);
+  if (late) return late.taxes.grandTotal;
   const stored = Number(booking.totalPrice || 0);
   if (!['PENDING', 'CONFIRMED'].includes(booking.status)) return stored;
   const nights = nightsBetweenYmd(booking.checkInDate, booking.checkOutDate);
@@ -187,15 +214,16 @@ const storedTaxes = (booking) => {
 };
 
 /** The bill line by line, for the receipt and the details: the lines always add up to the total. */
-export const invoiceOf = (booking, calculateTaxes, getRoomPrice) => {
-  const total = totalOf(booking, calculateTaxes, getRoomPrice);
+export const invoiceOf = (booking, calculateTaxes, getRoomPrice, today) => {
+  const late = today && lateStay(booking, calculateTaxes, today);
+  const total = totalOf(booking, calculateTaxes, getRoomPrice, today);
   const paid = Number(booking.amountPaid || 0);
-  const nights = Number(booking.actualNights) || nightsBetweenYmd(booking.checkInDate, booking.checkOutDate);
+  const nights = late?.nights || Number(booking.actualNights) || nightsBetweenYmd(booking.checkInDate, booking.checkOutDate);
   const rate = Number(booking.pricePerNight || (booking.roomType && getRoomPrice(booking.roomType)) || 0);
   const charges = chargesOf(booking).map((charge) => [chargeName(charge), Number(charge.amount || charge.price) || 0]);
   const extras = charges.reduce((sum, [, amount]) => sum + amount, 0);
 
-  let taxes = storedTaxes(booking);
+  let taxes = late ? late.taxes : storedTaxes(booking);
   if (!taxes?.taxes) {
     const current = calculateTaxes(rate, nights, extras);
     taxes = Math.round(current.grandTotal) === Math.round(total) ? current : null;

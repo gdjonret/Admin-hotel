@@ -166,7 +166,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 /* Top bar */
@@ -214,7 +214,7 @@
   background: var(--red);
   box-shadow: 0 0 0 2px var(--white);
   color: var(--white);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -251,7 +251,7 @@
 .nv-name span,
 .nv-who span {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .nv-user .nv-arrow {
@@ -301,16 +301,12 @@
   text-decoration: none;
 }
 
-.nv-account-panel a svg {
+.nv-account-panel :is(a, button) svg {
   color: var(--muted);
 }
 
 .navbar .nv-account-panel :is(a, button):hover {
   background: var(--soft);
-}
-
-.navbar .nv-account-panel .nv-leave {
-  color: var(--red);
 }
 
 /* Notifications */

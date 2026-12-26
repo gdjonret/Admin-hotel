@@ -23,7 +23,7 @@ export const showFirstError = () => setTimeout(() => {
  * With onSubmit, the window is a form and its main button must be of type submit.
  */
 export default function FormWindow({
-  title, subtitle, size = 'small', aside, children, footer, note, error,
+  title, subtitle, size = 'small', aside, children, footer, error,
   onClose, onSubmit, busy = false, closeOutside = false, className = ''
 }) {
   const titleId = useId();
@@ -69,7 +69,7 @@ export default function FormWindow({
     };
   }, []);
 
-  const Box = onSubmit ? 'form' : 'div';
+  const Content = onSubmit ? 'form' : 'div';
   const submit = onSubmit && ((event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -80,19 +80,18 @@ export default function FormWindow({
     <div className={`fw-veil ${className}`} onMouseDown={(event) => {
       if (closeOutside && !busy && event.target === event.currentTarget) leave();
     }}>
-      <Box
+      <div
         ref={box}
         className={`fw fw-${size}`}
         role={size === 'question' ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        onSubmit={submit}
         onInput={() => { changed.current = true; }}
         onClick={(event) => { if (event.target.closest(CHOICES)) changed.current = true; }}
-        noValidate={onSubmit ? true : undefined}
       >
-        <header className="fw-head">
+        <Content className="fw-content" {...(onSubmit && { onSubmit: submit, noValidate: true })}>
+        <div className="fw-head">
           <div>
             <h2 id={titleId}>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
@@ -100,16 +99,17 @@ export default function FormWindow({
           <button type="button" className="fw-close" aria-label="Fermer" onClick={leave} disabled={busy}>
             <MdClose size={22} aria-hidden="true" />
           </button>
-        </header>
+        </div>
         <div className={`fw-body${aside ? ' fw-two' : ''}`}>
           <div className="fw-main">{children}</div>
-          {aside && <aside className="fw-aside">{aside}</aside>}
+          {aside && <div className="fw-aside">{aside}</div>}
         </div>
         {error && <p className="fw-alert" role="alert">{error}</p>}
-        {footer && <footer className="fw-foot">{note && <p>{note}</p>}{footer}</footer>}
-      </Box>
+        {footer && <div className="fw-foot">{footer}</div>}
+        </Content>
+      </div>
       {leaving && (
-        <QuestionWindow danger title="Quitter sans enregistrer ?" confirmText="Quitter" cancelText="Continuer"
+        <QuestionWindow danger title="Quitter sans enregistrer ?" confirmText="Quitter" cancelText="Continuer"
           onConfirm={() => { setLeaving(false); onClose?.(); }} onCancel={() => setLeaving(false)}>
           <p>Ce que vous avez rempli sera perdu.</p>
         </QuestionWindow>

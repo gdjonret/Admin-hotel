@@ -13,9 +13,9 @@
 .cl-state::before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 0.5625rem;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
   border-radius: 50%;
   background: var(--dot);
 }
@@ -70,12 +70,6 @@
   background: none;
   color: var(--green-dark);
   font-weight: 600;
-}
-
-@media (max-width: 768px) {
-  .cl-tabs {
-    overflow-x: auto;
-  }
 }
 
 @container (max-width: 860px) {

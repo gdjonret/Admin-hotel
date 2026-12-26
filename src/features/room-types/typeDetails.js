@@ -18,7 +18,7 @@ export const photoUrl = (photo) => {
   return /^(https?:|data:)/.test(photo) ? photo : `${server}${photo.startsWith('/') ? '' : '/'}${photo}`;
 };
 
-/** The website has its own names for the two usual types, translated in English. */
+/** The website has its own names for the usual types, translated in English. */
 export const websiteName = (name) => {
   if (/deluxe/i.test(name)) return 'Chambre Deluxe';
   return /standard/i.test(name) ? 'Chambre Standard' : name.trim();

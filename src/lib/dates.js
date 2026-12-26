@@ -153,24 +153,24 @@ export function validateStay({
 
   const today = todayYmdTZ(tz);
 
-  if (!checkInDate) errors.checkInDate = "Date d'arrivée requise";
+  if (!checkInDate) errors.checkInDate = "Date d’arrivée requise";
   if (!checkOutDate) errors.checkOutDate = "Date de départ requise";
 
   // Only validate against past dates if not skipped (for new reservations)
   // Skip this check during check-in to allow early arrivals
   if (!skipPastDateCheck && checkInDate && isBeforeYmd(checkInDate, today)) {
-    errors.checkInDate = "L'arrivée ne peut pas être dans le passé";
+    errors.checkInDate = "L’arrivée ne peut pas être dans le passé";
   }
   
   if (checkInDate && checkOutDate && !isAfterYmd(checkOutDate, checkInDate)) {
-    errors.checkOutDate = "Le départ doit être après l'arrivée";
+    errors.checkOutDate = "Le départ doit être après l’arrivée";
   }
 
   // Same-day rule if both times provided
   if (checkInDate && checkOutDate && isSameDayYmd(checkInDate, checkOutDate)) {
     if (checkInTime && checkOutTime) {
       if (checkOutTime <= checkInTime) {
-        errors.checkOutTime = "L'heure de départ doit être après l'heure d'arrivée";
+        errors.checkOutTime = "L’heure de départ doit être après l’heure d’arrivée";
       }
     }
   }

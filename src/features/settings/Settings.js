@@ -5,13 +5,11 @@ import './settings.css';
 import { changeAccess, changePassword, createUser, fetchUsers, updateUser } from '../../api/users';
 import { QuestionWindow } from '../../components/forms/FormWindow';
 import { useAuth } from '../../context/AuthContext';
+import { GOOD, QUIET } from '../../lib/statusColors';
 import { toast } from '../../utils/toast';
 import { reasonOf } from '../reservations/bookings';
 import AccountForm, { PasswordWindow } from './AccountForm';
 import { lastLoginText, nameOf, roleOf } from './accounts';
-
-const GREEN = '#2d6a4f';
-const GREY = '#b3beb8';
 
 export default function Settings() {
   const { user, updateMe } = useAuth();
@@ -80,9 +78,9 @@ export default function Settings() {
     setBusy(true);
     try {
       await changeAccess(selected.id, open);
-      toast.success(open ? `${nameOf(selected)} peut de nouveau se connecter.` : `L'accès de ${nameOf(selected)} est bloqué.`);
+      toast.success(open ? `${nameOf(selected)} peut de nouveau se connecter.` : `L’accès de ${nameOf(selected)} est bloqué.`);
     } catch (error) {
-      toast.error(reasonOf(error, "L'accès n'a pas pu être changé. Veuillez réessayer."));
+      toast.error(reasonOf(error, "L’accès n’a pas pu être changé. Veuillez réessayer."));
     }
     await load();
     setBusy(false);
@@ -92,7 +90,7 @@ export default function Settings() {
     if (status === 'error' && accounts.length === 0) {
       return (
         <div className="bk-message" role="alert">
-          <p>Les comptes n'ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Les comptes n’ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={load}>Réessayer</button>
         </div>
       );
@@ -101,7 +99,7 @@ export default function Settings() {
     return (
       <>
         <div className="bk-row bk-head" aria-hidden="true">
-          <span>Nom</span><span>Nom d'utilisateur</span><span>Rôle</span><span>Dernière connexion</span>
+          <span>Nom</span><span>Nom d’utilisateur</span><span>Rôle</span><span>Dernière connexion</span>
         </div>
         <ul>
           {accounts.map((account) => (
@@ -114,7 +112,7 @@ export default function Settings() {
               >
                 <span className="bk-name">{nameOf(account)}{isMe(account) && ' (vous)'}</span>
                 <span className="ac-username">{account.username}</span>
-                <span className="ac-role" style={{ '--dot': account.active ? GREEN : GREY }}>
+                <span className="ac-role" style={{ '--dot': account.active ? GOOD : QUIET }}>
                   {account.active ? roleOf(account) : 'Accès bloqué'}
                 </span>
                 <span className="ac-last">{lastLoginText(account.lastLogin)}</span>
@@ -141,26 +139,27 @@ export default function Settings() {
       <section className={`bk-box ac-box${selected ? ' bk-with-panel' : ''}`} aria-label="Liste des comptes">
         <div className="bk-list">{list()}</div>
         {selected && (
-          <aside className="bk-panel" aria-label={`Compte de ${nameOf(selected)}`}>
+          <section className="bk-panel" aria-label={`Compte de ${nameOf(selected)}`}>
             <button type="button" className="bk-close" aria-label="Fermer les détails" onClick={closePanel}>
               <MdClose size={22} />
             </button>
             <h2 ref={panelTitle} tabIndex={-1}>{nameOf(selected)}</h2>
             <p className="bk-home">{selected.email}</p>
             <dl>
-              <dt>Nom d'utilisateur</dt><dd className="bk-strong">{selected.username}</dd>
+              <dt>Accès</dt>
+              <dd className="bk-state bk-strong" style={{ '--dot': selected.active ? GOOD : QUIET }}>{selected.active ? 'Ouvert' : 'Bloqué'}</dd>
+              <dt>Nom d’utilisateur</dt><dd>{selected.username}</dd>
               <dt>Rôle</dt><dd>{roleOf(selected)}</dd>
-              <dt>Accès</dt><dd>{selected.active ? 'Ouvert' : 'Bloqué'}</dd>
               <dt>Dernière connexion</dt><dd>{lastLoginText(selected.lastLogin)}</dd>
             </dl>
             <button type="button" className="bk-primary" disabled={busy} onClick={() => setOpenWindow('edit')}>Modifier</button>
             <div className="bk-links">
               <button type="button" disabled={busy} onClick={() => setOpenWindow('password')}>Changer le mot de passe</button>
               {!isMe(selected) && (selected.active
-                ? <button type="button" className="bk-danger" disabled={busy} onClick={() => setOpenWindow('block')}>Bloquer l'accès</button>
-                : <button type="button" disabled={busy} onClick={() => setAccess(true)}>Rouvrir l'accès</button>)}
+                ? <button type="button" className="bk-danger" disabled={busy} onClick={() => setOpenWindow('block')}>Bloquer l’accès</button>
+                : <button type="button" disabled={busy} onClick={() => setAccess(true)}>Rouvrir l’accès</button>)}
             </div>
-          </aside>
+          </section>
         )}
       </section>
 
@@ -172,7 +171,7 @@ export default function Settings() {
         <PasswordWindow account={selected} onSave={savePassword} onClose={() => setOpenWindow(null)} />
       )}
       {openWindow === 'block' && selected && (
-        <QuestionWindow danger title={`Bloquer l'accès de ${nameOf(selected)} ?`} confirmText="Bloquer l'accès"
+        <QuestionWindow danger title={`Bloquer l’accès de ${nameOf(selected)} ?`} confirmText="Bloquer l’accès"
           onConfirm={() => setAccess(false)} onCancel={() => setOpenWindow(null)}>
           <p>Cette personne sera déconnectée et ne pourra plus se connecter. Vous pourrez rouvrir son accès quand vous voulez.</p>
         </QuestionWindow>

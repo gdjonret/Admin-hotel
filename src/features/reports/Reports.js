@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { MdPrint, MdWarning } from 'react-icons/md';
 import http from '../../api/http';
 import { todayYmdTZ } from '../../lib/dates';
+import { formatFCFA, formatRoomType } from '../../lib/formatters';
 import MoneyChart from './MoneyChart';
 import {
-  PERIODS, barsOf, bestText, comparison, countryRows, dateError, datesOf, money, monthsOffered, nightsText, periodLabel
+  PERIODS, barsOf, bestText, comparison, countryRows, dateError, datesOf, monthsOffered, nightsText, periodLabel
 } from './report';
 import './reports.css';
 
@@ -112,17 +113,17 @@ const Reports = () => {
       {failed && (
         <div className="report-notice" role="alert">
           <MdWarning size={20} />
-          <span>Impossible de charger le rapport. Vérifiez la connexion internet.</span>
+          <span>Le rapport n’a pas pu être chargé. Vérifiez la connexion Internet, puis réessayez.</span>
           <button type="button" onClick={() => setAttempt(attempt + 1)}>Réessayer</button>
         </div>
       )}
-      {!report && !failed && <p className="report-panel report-empty" role="status">Chargement du rapport...</p>}
+      {!report && !failed && <p className="report-panel report-empty" role="status">Chargement du rapport…</p>}
 
       {report && (
         <>
           <section className="report-panel report-money">
             <h2>Argent reçu</h2>
-            <div className="report-total">{money(report.received)}</div>
+            <div className="report-total">{formatFCFA(report.received)}</div>
             <p className="report-notes">
               <span className={change.tone}>{change.text}</span>
               {best && <span>{best}</span>}
@@ -147,7 +148,7 @@ const Reports = () => {
                       <span className="name">{row.name}</span>
                       <span className="bar" aria-hidden="true"><i style={{ width: `${row.width}%` }} /></span>
                       <strong>{row.count}</strong>
-                      <span className="percent">{row.percent} %</span>
+                      <span className="percent">{row.percent} %</span>
                     </li>
                   ))}
                 </ul>
@@ -167,9 +168,9 @@ const Reports = () => {
                 <tbody>
                   {report.roomTypes.map((type) => (
                     <tr key={type.name}>
-                      <th scope="row">{type.name}</th>
+                      <th scope="row">{formatRoomType(type.name)}</th>
                       <td>{nightsText(type.nights, type.availableNights)}</td>
-                      <td>{money(type.amount)}</td>
+                      <td>{formatFCFA(type.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -177,7 +178,7 @@ const Reports = () => {
                   <tr>
                     <th scope="row">Total</th>
                     <td>{nightsText(report.nights, report.availableNights)}</td>
-                    <td>{money(report.soldAmount)}</td>
+                    <td>{formatFCFA(report.soldAmount)}</td>
                   </tr>
                 </tfoot>
               </table>

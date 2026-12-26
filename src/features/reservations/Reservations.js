@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { MdAdd, MdSearch } from 'react-icons/md';
+import { MdAdd } from 'react-icons/md';
 import './bookings.css';
 import * as api from '../../api/reservations';
 import { getAllRooms } from '../../api/rooms';
+import { NothingFound, SearchField } from '../../components/Search';
+import Tabs from '../../components/Tabs';
 import { QuestionWindow } from '../../components/forms/FormWindow';
 import { useRooms } from '../../context/RoomContext';
 import { useRole } from '../../hooks/useRole';
 import { useTaxCalculation } from '../../hooks/useTaxCalculation';
 import { todayYmdTZ } from '../../lib/dates';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatNumber, formatRoomType } from '../../lib/formatters';
+import { GOOD, LATE } from '../../lib/statusColors';
 import eventBus, { EVENTS } from '../../utils/eventBus';
 import { toast } from '../../utils/toast';
 import BookingPanel from './BookingPanel';
@@ -24,7 +27,7 @@ import ReceiptModal from './components/modals/ReceiptModal';
 import ViewReservationModal from './components/modals/ViewReservationModal';
 import { useBookings } from './components/hooks/useBookings';
 import {
-  CURRENT, PAST, TABS, reasonOf, rowsFor, statusOf, stayOf, stayText, tabFromLink, tabOf, toBooking, totalOf
+  CURRENT, FILTERS, PAST, TABS, reasonOf, rowsFor, statusOf, stayOf, stayText, tabFromLink, tabOf, toBooking, totalOf
 } from './bookings';
 
 const ROWS_SHOWN = 50;
@@ -34,8 +37,6 @@ const EMPTY = {
   past: 'Aucun séjour terminé.',
   cancelled: 'Aucune réservation annulée et aucun client absent.'
 };
-
-const amount = (value) => formatFCFA(value).replace(' FCFA', '');
 
 export default function Reservations() {
   const { isAdmin } = useRole();
@@ -56,9 +57,16 @@ export default function Reservations() {
   const today = todayYmdTZ('Africa/Ndjamena');
   const tab = tabFromLink(params.get('tab'));
   const searching = search.trim() !== '';
-  const rows = rowsFor(bookings, tab, search, today);
+  const filter = tab === CURRENT && FILTERS[params.get('only')]; // chosen on the home page
+  const rows = rowsFor(bookings, tab, search, today, filter);
   const selected = bookings.find((booking) => booking.id === selectedId);
-  const totalFor = (booking) => totalOf(booking, calculateTaxes, getRoomPrice);
+  const totalFor = (booking) => totalOf(booking, calculateTaxes, getRoomPrice, today);
+
+  const lookFor = (text) => {
+    setSearch(text);
+    setSelectedId(null);
+    setShown(ROWS_SHOWN);
+  };
 
   const show = (name, booking) => setOpenWindow({ name, booking });
   const closeWindow = () => setOpenWindow(null);
@@ -88,7 +96,7 @@ export default function Reservations() {
       if (action === 'checkin' && booking.status === 'CONFIRMED') setOpenWindow({ name: 'checkin', booking });
       if (action === 'checkout' && booking.status === 'CHECKED_IN') setOpenWindow({ name: 'checkout', booking });
     } else {
-      toast.error("Cette réservation n'a pas été trouvée.");
+      toast.error("Cette réservation n’a pas été trouvée.");
     }
     setParams({ tab: booking ? tabOf(booking) : tab }, { replace: true });
   }, [action, linkedId, linkedRoomId, link, status, bookings, rooms, tab, setParams]);
@@ -144,7 +152,7 @@ export default function Reservations() {
   const confirmBooking = (booking) => run(
     () => api.confirmReservation(booking.id),
     `La réservation de ${booking.guestName} est confirmée.`,
-    "La réservation n'a pas pu être confirmée. Veuillez réessayer."
+    "La réservation n’a pas pu être confirmée. Veuillez réessayer."
   );
 
   const restoreBooking = async (booking) => {
@@ -161,18 +169,18 @@ export default function Reservations() {
   const askToCancel = (booking) => {
     const paid = Number(booking.amountPaid || 0);
     setQuestion({
-      title: 'Annuler la réservation ?',
+      title: 'Annuler la réservation ?',
       message: `${booking.roomNumber ? `La chambre ${booking.roomNumber} sera de nouveau libre pour ces dates.` : 'Le client ne sera plus attendu.'}${
         paid > 0 ? ` Un paiement de ${formatFCFA(paid)} est déjà enregistré.` : ''}`,
       booking,
-      confirmText: 'Annuler la réservation',
-      cancelText: 'Garder la réservation',
+      confirmText: 'Oui, annuler',
+      cancelText: 'Garder',
       onConfirm: async () => {
         setQuestion(null);
         const cancelled = await run(
           () => api.cancelReservation(booking.id),
           `La réservation de ${booking.guestName} est annulée.`,
-          "La réservation n'a pas pu être annulée. Veuillez réessayer."
+          "La réservation n’a pas pu être annulée. Veuillez réessayer."
         );
         if (cancelled) setSelectedId(null);
       }
@@ -180,8 +188,8 @@ export default function Reservations() {
   };
 
   const askToDelete = (booking) => setQuestion({
-    title: 'Supprimer la réservation ?',
-    message: "Elle n'apparaîtra plus dans les listes.",
+    title: 'Supprimer la réservation ?',
+    message: "Elle n’apparaîtra plus dans les listes.",
     booking,
     confirmText: 'Supprimer',
     cancelText: 'Garder',
@@ -190,7 +198,7 @@ export default function Reservations() {
       const deleted = await run(
         () => api.deleteReservation(booking.id),
         `La réservation de ${booking.guestName} est supprimée.`,
-        "La réservation n'a pas pu être supprimée."
+        "La réservation n’a pas pu être supprimée."
       );
       if (deleted) setSelectedId(null);
     }
@@ -200,7 +208,7 @@ export default function Reservations() {
     try {
       show('receipt', toBooking(await api.fetchReservationById(booking.id)));
     } catch (error) {
-      toast.error("Le reçu n'a pas pu être ouvert. Veuillez réessayer.");
+      toast.error("Le reçu n’a pas pu être ouvert. Veuillez réessayer.");
     }
   };
 
@@ -213,7 +221,7 @@ export default function Reservations() {
   const mainAction = (booking) => {
     const next = {
       PENDING: ['confirm', 'Confirmer la réservation'],
-      CONFIRMED: ['checkin', "Enregistrer l'arrivée"],
+      CONFIRMED: ['checkin', "Enregistrer l’arrivée"],
       CHECKED_IN: ['checkout', 'Enregistrer le départ'],
       CHECKED_OUT: ['receipt', 'Voir le reçu']
     }[booking.status];
@@ -224,7 +232,7 @@ export default function Reservations() {
   const saveArrival = async (payload) => {
     const { booking } = openWindow;
     await api.checkInReservation(payload.id, payload);
-    toast.success(`L'arrivée de ${booking.guestName} est enregistrée.`);
+    toast.success(`L’arrivée de ${booking.guestName} est enregistrée.`);
     eventBus.emit(EVENTS.ROOM_UPDATED);
     await reload();
     follow(booking, CURRENT);
@@ -246,18 +254,18 @@ export default function Reservations() {
     await api.assignRoom(openWindow.booking.id, room.id);
     eventBus.emit(EVENTS.ROOM_ASSIGNED);
   }, `La chambre ${roomNumber} est attribuée à ${openWindow.booking.guestName}.`,
-  "La chambre n'a pas pu être attribuée. Veuillez réessayer.");
+  "La chambre n’a pas pu être attribuée. Veuillez réessayer.");
 
   const saveEdit = (changes) => run(
     () => api.updateReservation(changes.id, changes),
     `La réservation de ${changes.guestName} est modifiée.`,
-    "La réservation n'a pas pu être modifiée. Veuillez réessayer."
+    "La réservation n’a pas pu être modifiée. Veuillez réessayer."
   );
 
   const saveCharge = (charge) => run(
     () => api.addCharge(openWindow.booking.id, charge),
     `Les frais de ${formatFCFA(charge.amount)} sont ajoutés.`,
-    "Les frais n'ont pas pu être ajoutés. Veuillez réessayer."
+    "Les frais n’ont pas pu être ajoutés. Veuillez réessayer."
   );
 
   const subtitle = new Date().toLocaleDateString('fr-FR', {
@@ -270,7 +278,7 @@ export default function Reservations() {
   const stateOf = (booking) => {
     if (!payment) return statusOf(booking, today);
     const left = totalFor(booking) - Number(booking.amountPaid || 0);
-    return left > 0 ? { label: `Reste ${amount(left)}`, color: '#c8402f' } : { label: 'Payé', color: '#2d6a4f' };
+    return left > 0 ? { label: `Reste ${formatNumber(left)}`, color: LATE } : { label: 'Payé', color: GOOD };
   };
 
   const list = () => {
@@ -278,13 +286,14 @@ export default function Reservations() {
     if (status === 'error' && bookings.length === 0) {
       return (
         <div className="bk-message" role="alert">
-          <p>Les réservations n'ont pas pu être chargées. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Les réservations n’ont pas pu être chargées. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={reload}>Réessayer</button>
         </div>
       );
     }
     if (rows.length === 0) {
-      return <p className="bk-message">{searching ? `Aucune réservation ne correspond à « ${search.trim()} ».` : EMPTY[tab]}</p>;
+      if (searching) return <NothingFound onClear={() => lookFor('')}>Aucune réservation ne correspond à « {search.trim()} ».</NothingFound>;
+      return <p className="bk-message">{filter ? filter.empty : EMPTY[tab]}</p>;
     }
     return (
       <>
@@ -306,11 +315,11 @@ export default function Reservations() {
                   <span className="bk-name">{booking.guestName || 'Client'}</span>
                   <span className="bk-stay">{stayText(stayOf(booking), today)}</span>
                   <span className={`bk-room${waiting ? ' bk-muted' : ''}`}>
-                    {(booking.roomNumber || waiting) && <span className="bk-phone-only">Chambre </span>}
-                    {booking.roomNumber || (waiting ? 'à choisir' : (booking.roomType || '—').trim())}
+                    {booking.roomNumber && <span className="bk-phone-only">Chambre </span>}
+                    {booking.roomNumber || (waiting ? 'À choisir' : formatRoomType(booking.roomType))}
                   </span>
                   <span className="bk-state" style={{ '--dot': state.color }}>{state.label}</span>
-                  <span className="bk-total">{amount(totalFor(booking))}</span>
+                  <span className="bk-total">{formatNumber(totalFor(booking))}</span>
                 </button>
               </li>
             );
@@ -338,7 +347,7 @@ export default function Reservations() {
       </header>
 
       <div className="bk-tools">
-        <nav className="bk-tabs" aria-label="Listes de réservations">
+        <Tabs label="Listes de réservations">
           {TABS.map(({ id, label, more }) => {
             const active = !searching && id === tab;
             return (
@@ -348,28 +357,25 @@ export default function Reservations() {
               </button>
             );
           })}
-        </nav>
-        <label className="bk-search">
-          <MdSearch size={20} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Rechercher une réservation"
-            placeholder="Nom, téléphone, chambre…"
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setSelectedId(null); setShown(ROWS_SHOWN); }}
-          />
-        </label>
+        </Tabs>
+        <SearchField label="Rechercher une réservation" placeholder="Nom, téléphone, chambre…" value={search} onChange={lookFor} />
       </div>
 
       {status === 'error' && bookings.length > 0 && (
         <div className="bk-warning" role="alert">
-          <span>La liste n'a pas pu être mise à jour. Elle peut être ancienne.</span>
+          <span>La liste n’a pas pu être mise à jour. Elle peut être ancienne.</span>
           <button type="button" className="bk-secondary" onClick={reload}>Réessayer</button>
         </div>
       )}
       {searching && status !== 'loading' && rows.length > 0 && (
         <p className="bk-found" role="status">
           {rows.length} résultat{rows.length > 1 ? 's' : ''} dans toutes les réservations
+        </p>
+      )}
+
+      {filter && !searching && status !== 'loading' && (
+        <p className="bk-found bk-filter" role="status">
+          {filter.label} <button type="button" onClick={() => changeTab(CURRENT)}>Tout afficher</button>
         </p>
       )}
 
@@ -381,6 +387,7 @@ export default function Reservations() {
             booking={selected}
             today={today}
             total={totalFor(selected)}
+            recorded={totalOf(selected, calculateTaxes, getRoomPrice)}
             isAdmin={isAdmin}
             busy={busy}
             onAction={act}

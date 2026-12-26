@@ -5,8 +5,9 @@ import { formatFCFA, formatPhone } from '../../lib/formatters';
 import { hiredText, nameOf, statusOf } from './staffList';
 
 export default function StaffPanel({ person, busy, onEdit, onDelete, onClose, titleRef }) {
+  const status = statusOf(person);
   return (
-    <aside className="bk-panel" aria-label={`Employé ${nameOf(person)}`}>
+    <section className="bk-panel" aria-label={`Employé ${nameOf(person)}`}>
       <button type="button" className="bk-close" aria-label="Fermer les détails" onClick={onClose}>
         <MdClose size={22} />
       </button>
@@ -15,8 +16,8 @@ export default function StaffPanel({ person, busy, onEdit, onDelete, onClose, ti
       {person.email && <p className="bk-home">{person.email}</p>}
 
       <dl>
-        <dt>Poste</dt><dd className="bk-strong">{person.position}</dd>
-        <dt>Statut</dt><dd>{statusOf(person).label}</dd>
+        <dt>Statut</dt><dd className="bk-state bk-strong" style={{ '--dot': status.color }}>{status.label}</dd>
+        <dt>Poste</dt><dd>{person.position}</dd>
         <dt>Embauche</dt><dd>{hiredText(person.joinDate)}</dd>
         <dt>Salaire</dt><dd>{person.salary == null ? '—' : formatFCFA(person.salary)}</dd>
       </dl>
@@ -25,6 +26,6 @@ export default function StaffPanel({ person, busy, onEdit, onDelete, onClose, ti
       <div className="bk-links">
         <button type="button" className="bk-danger" disabled={busy} onClick={onDelete}>Supprimer</button>
       </div>
-    </aside>
+    </section>
   );
 }

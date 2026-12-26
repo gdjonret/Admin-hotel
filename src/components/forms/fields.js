@@ -1,5 +1,5 @@
 // The fields shared by every form, with their label, their help and their error.
-import React, { useId, useLayoutEffect, useRef } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import { fr } from 'date-fns/locale/fr';
 import PhoneInput from 'react-phone-input-2';
@@ -64,8 +64,8 @@ export function MoneyInput({ value, onChange, className = '', ...rest }) {
   );
 }
 
-export function MoneyField({ label, error, help, ...rest }) {
-  return <Field label={label} error={error} help={help}>{(tie) => <MoneyInput {...tie} {...rest} />}</Field>;
+export function MoneyField({ label, optional, error, help, ...rest }) {
+  return <Field label={label} optional={optional} error={error} help={help}>{(tie) => <MoneyInput {...tie} {...rest} />}</Field>;
 }
 
 const YEAR_CHOICE = {
@@ -90,7 +90,7 @@ export function DateField({ label, error, help, value, onChange, min, disabled, 
             minDate={min ? parseYmd(min) : undefined}
             disabled={disabled}
             {...(chooseYear && YEAR_CHOICE)}
-            placeholderText="Choisir une date"
+            placeholderText="jj/mm/aaaa"
             popperProps={{ strategy: 'fixed' }}
             popperPlacement={alignRight ? 'bottom-end' : 'bottom-start'}
             showPopperArrow={false}
@@ -143,6 +143,18 @@ export function Options({ label, value, onChange, options, error }) {
       {error && <span className="fw-error" id={`${id}-error`}>{error}</span>}
     </div>
   );
+}
+
+/** What the receptionist has to do with the guest. A reminder only: nothing is refused or saved. */
+export function Reminders({ tasks }) {
+  const [done, setDone] = useState([]);
+  return tasks.map((task) => (
+    <label key={task} className="fw-check">
+      <input type="checkbox" checked={done.includes(task)}
+        onChange={() => setDone(done.includes(task) ? done.filter((item) => item !== task) : [...done, task])} />
+      {task}
+    </label>
+  ));
 }
 
 /** Hours and minutes. value: { hours, minutes } as typed. */

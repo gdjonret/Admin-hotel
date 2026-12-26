@@ -35,7 +35,10 @@ export const longDate = (value) => {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('fr-FR', { timeZone: ZONE, dateStyle: 'long', timeStyle: 'short' });
 };
 
-export const excerpt = (text) => text.replace(/^bonjour[\s,.!]*/i, '').replace(/\s+/g, ' ');
+export const excerpt = (text) => {
+  const rest = text.replace(/^bonjour[\s,.!]*/i, '').replace(/\s+/g, ' ');
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
 
 const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 

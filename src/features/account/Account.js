@@ -9,7 +9,7 @@ export default function Account() {
   const isAdmin = user?.role === 'ADMIN';
   const rows = [
     ['Nom', [user?.firstName, user?.lastName].filter(Boolean).join(' ')],
-    ["Nom d'utilisateur", user?.username],
+    ["Nom d’utilisateur", user?.username],
     ['E-mail', user?.email],
     ['Rôle', isAdmin ? 'Administrateur' : 'Réceptionniste']
   ];
@@ -22,7 +22,7 @@ export default function Account() {
           <p>
             {isAdmin
               ? <>Pour modifier ces informations ou votre mot de passe, ouvrez <Link to="/settings">Paramètres</Link>.</>
-              : "Pour modifier ces informations ou votre mot de passe, adressez-vous à l'administrateur."}
+              : "Pour modifier ces informations ou votre mot de passe, adressez-vous à l’administrateur."}
           </p>
         </div>
       </header>

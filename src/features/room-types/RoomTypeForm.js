@@ -4,6 +4,7 @@ import { MdAdd, MdClose } from 'react-icons/md';
 import http from '../../api/http';
 import FormWindow, { Section, showFirstError } from '../../components/forms/FormWindow';
 import { MoneyField, SelectField, TextField } from '../../components/forms/fields';
+import { formatRoomType } from '../../lib/formatters';
 import { reasonOf } from '../reservations/bookings';
 import { preparePhoto, sendPhoto } from './photos';
 import { DEFAULT_EQUIPMENT, equipmentJson, equipmentOf, hasLine, photoUrl, photosOf, websiteName } from './typeDetails';
@@ -50,8 +51,8 @@ export default function RoomTypeForm({ type, count, nextOrder, onSaved, onDelete
     const read = await Promise.allSettled(files.slice(0, room).map(preparePhoto));
     changePhotos([...photos, ...read.filter((item) => item.status === 'fulfilled').map((item) => item.value)]);
     setReading(false);
-    if (read.some((item) => item.status === 'rejected')) setErrors({ ...errors, photos: "Un des fichiers n'est pas une photo lisible (JPEG, PNG ou WebP)." });
-    else if (files.length > room) setErrors({ ...errors, photos: `${MAX_PHOTOS} photos au maximum : les suivantes n'ont pas été ajoutées.` });
+    if (read.some((item) => item.status === 'rejected')) setErrors({ ...errors, photos: "Un des fichiers n’est pas une photo lisible (JPEG, PNG ou WebP)." });
+    else if (files.length > room) setErrors({ ...errors, photos: `${MAX_PHOTOS} photos au maximum : les suivantes n’ont pas été ajoutées.` });
   };
 
   const addOther = () => {
@@ -103,7 +104,7 @@ export default function RoomTypeForm({ type, count, nextOrder, onSaved, onDelete
       await onSaved(changes.name.trim());
     } catch (error) {
       const photoRefused = error.response?.data?.error; // only the photos answer this way
-      setProblem(photoRefused || reasonOf(error, "Le type de chambre n'a pas pu être enregistré. Veuillez réessayer."));
+      setProblem(photoRefused || reasonOf(error, "Le type de chambre n’a pas pu être enregistré. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -114,7 +115,7 @@ export default function RoomTypeForm({ type, count, nextOrder, onSaved, onDelete
     <FormWindow
       size="medium"
       title={type ? 'Modifier le type de chambre' : 'Ajouter un type de chambre'}
-      subtitle={type && `${type.name.trim()}, ${count} chambre${count > 1 ? 's' : ''}`}
+      subtitle={type && `${formatRoomType(type.name)}, ${count} chambre${count > 1 ? 's' : ''}`}
       error={problem}
       busy={saving}
       onClose={onClose}
@@ -131,7 +132,7 @@ export default function RoomTypeForm({ type, count, nextOrder, onSaved, onDelete
       <Section>
         <div className="fw-stack">
           <TextField label="Nom" maxLength={100} autoComplete="off" {...field('name')}
-            help={shownName && shownName !== form.name.trim() ? `Le site affiche « ${shownName} ».` : undefined} />
+            help={shownName && shownName !== form.name.trim() ? `Le site affiche « ${shownName} ».` : undefined} />
           <div className="fw-grid">
             <MoneyField label="Prix par nuit (FCFA)" {...field('baseRate')}
               help={form.baseRate > 0 && form.baseRate < LOW_PRICE ? 'Ce prix est très bas. Vérifiez les zéros.' : 'Les réservations déjà faites gardent leur prix.'} />
@@ -181,13 +182,13 @@ export default function RoomTypeForm({ type, count, nextOrder, onSaved, onDelete
           ))}
         </div>
         <div className="ty-other">
-          <TextField label="Autre équipement" placeholder="Exemple : balcon" maxLength={60} value={other} onChange={setOther}
+          <TextField label="Autre équipement" optional placeholder="Exemple : balcon" maxLength={60} value={other} onChange={setOther}
             onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addOther(); } }} />
           <button type="button" className="fw-button" onClick={addOther} disabled={!other.trim()}>Ajouter</button>
         </div>
       </Section>
 
-      <Section>
+      <Section title="Options">
         <label className="fw-check">
           <input type="checkbox" checked={form.active} onChange={() => set('active')(!form.active)} />
           Proposer ce type sur le site de réservation

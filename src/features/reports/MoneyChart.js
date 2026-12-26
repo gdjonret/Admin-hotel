@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { bestBar, money, scaleFor } from './report';
-
-const amountOnly = (amount) => money(amount).replace(' FCFA', '');
+import { formatFCFA, formatNumber } from '../../lib/formatters';
+import { bestBar, scaleFor } from './report';
 
 /** Money received each day or month. Point at a bar, tap it or use the arrow keys to read its amount. */
 const MoneyChart = ({ bars }) => {
@@ -25,9 +24,9 @@ const MoneyChart = ({ bars }) => {
 
   return (
     <div className="report-chart">
-      <div className="report-scale" aria-hidden="true" style={{ width: `${amountOnly(top).length}ch` }}>
+      <div className="report-scale" aria-hidden="true" style={{ width: `${formatNumber(top).length}ch` }}>
         {lines.map((line) => (
-          <span key={line} style={{ bottom: heightOf(line) }}>{amountOnly(line)}</span>
+          <span key={line} style={{ bottom: heightOf(line) }}>{formatNumber(line)}</span>
         ))}
       </div>
       <div className="report-plot">
@@ -58,7 +57,7 @@ const MoneyChart = ({ bars }) => {
                   style={{ bottom: `calc(${heightOf(bar.amount)} + 8px)` }}
                 >
                   {bar.name}
-                  <strong>{money(bar.amount)}</strong>
+                  <strong>{formatFCFA(bar.amount)}</strong>
                 </div>
               )}
             </div>
@@ -73,7 +72,7 @@ const MoneyChart = ({ bars }) => {
         </div>
       </div>
       <span className="report-spoken" aria-live="polite">
-        {current ? `${current.name}, ${money(current.amount)}` : ''}
+        {current ? `${current.name}, ${formatFCFA(current.amount)}` : ''}
       </span>
     </div>
   );

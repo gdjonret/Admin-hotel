@@ -9,10 +9,10 @@ const SHOWN = 4;
 
 export default function GuestPanel({ guest, standing, today, canDelete, busy, onOpen, onAction, onClose, titleRef }) {
   const [all, setAll] = useState(false);
-  const { bookings, label, room, stays, due } = standing;
+  const { bookings, label, color, room, stays, due } = standing;
 
   return (
-    <aside className="bk-panel" aria-label={`Client ${nameOf(guest)}`}>
+    <section className="bk-panel" aria-label={`Client ${nameOf(guest)}`}>
       <button type="button" className="bk-close" aria-label="Fermer les détails" onClick={onClose}>
         <MdClose size={22} />
       </button>
@@ -22,7 +22,7 @@ export default function GuestPanel({ guest, standing, today, canDelete, busy, on
       {placeOf(guest) && <p className="bk-home">{placeOf(guest)}</p>}
 
       <dl>
-        <dt>Aujourd'hui</dt><dd className="bk-strong">{label}</dd>
+        <dt>Aujourd’hui</dt><dd className="bk-state bk-strong" style={{ '--dot': color }}>{label}</dd>
         {room && <><dt>Chambre</dt><dd>{room}</dd></>}
         <dt>Séjours terminés</dt><dd>{stays}</dd>
         <dt>Reste à payer</dt><dd className={due > 0 ? 'bk-strong' : ''}>{due > 0 ? formatFCFA(due) : 'Rien'}</dd>
@@ -55,6 +55,6 @@ export default function GuestPanel({ guest, standing, today, canDelete, busy, on
         <button type="button" disabled={busy} onClick={() => onAction('edit')}>Modifier le client</button>
         {canDelete && <button type="button" className="bk-danger" disabled={busy} onClick={() => onAction('delete')}>Supprimer le client</button>}
       </div>
-    </aside>
+    </section>
   );
 }

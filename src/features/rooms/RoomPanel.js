@@ -1,7 +1,7 @@
 // Details of the chosen room, with the one action it needs first.
 import React from 'react';
 import { MdClose } from 'react-icons/md';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatRoomType } from '../../lib/formatters';
 import { stayOf, stayText } from '../reservations/bookings';
 import { CLOSED, FREE, OCCUPIED, dayText } from './roomDay';
 
@@ -17,12 +17,12 @@ const actionsOf = ({ group, booking }, isAdmin) => [
 ];
 
 export default function RoomPanel({ room, day, today, isAdmin, busy, onAction, onClose, titleRef }) {
-  const { booking, upcoming, group, label } = day;
+  const { booking, upcoming, group, label, color } = day;
   const [main, ...others] = actionsOf(day, isAdmin);
-  const about = [room.type.trim(), `${formatFCFA(room.price)} la nuit`, `${room.capacity} personne${room.capacity > 1 ? 's' : ''}`];
+  const about = [formatRoomType(room.type), `${formatFCFA(room.price)} la nuit`, `${room.capacity} personne${room.capacity > 1 ? 's' : ''}`];
 
   return (
-    <aside className="bk-panel" aria-label={`Chambre ${room.number}`}>
+    <section className="bk-panel" aria-label={`Chambre ${room.number}`}>
       <button type="button" className="bk-close" aria-label="Fermer les détails" onClick={onClose}>
         <MdClose size={22} />
       </button>
@@ -30,10 +30,10 @@ export default function RoomPanel({ room, day, today, isAdmin, busy, onAction, o
       <p className="bk-home">{about.join(', ')}</p>
 
       <dl>
-        <dt>Aujourd'hui</dt><dd className="bk-strong">{label}</dd>
+        <dt>Aujourd’hui</dt><dd className="bk-state bk-strong" style={{ '--dot': color }}>{label}</dd>
         {booking && <><dt>Client</dt><dd>{booking.guestName}</dd></>}
         {booking && <><dt>Séjour</dt><dd>{stayText(stayOf(booking), today)}</dd></>}
-        {group === FREE && upcoming[0] && <><dt>Libre jusqu'au</dt><dd>{dayText(upcoming[0].checkInDate, today)}</dd></>}
+        {group === FREE && upcoming[0] && <><dt>Libre jusqu’au</dt><dd>{dayText(upcoming[0].checkInDate, today)}</dd></>}
       </dl>
 
       <div className="rm-next">
@@ -54,6 +54,6 @@ export default function RoomPanel({ room, day, today, isAdmin, busy, onAction, o
           <button key={id} type="button" className={danger ? 'bk-danger' : ''} disabled={busy} onClick={() => onAction(id)}>{text}</button>
         ))}
       </div>
-    </aside>
+    </section>
   );
 }

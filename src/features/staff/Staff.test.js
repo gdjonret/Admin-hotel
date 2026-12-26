@@ -38,7 +38,7 @@ test('an employee without e-mail can leave, and the salary can be removed', asyn
   fireEvent.click(row('Issa'));
   fireEvent.click(screen.getByText('Modifier'));
   fireEvent.click(screen.getByRole('button', { name: 'Parti' }));
-  fireEvent.change(screen.getByLabelText('Salaire (FCFA, facultatif)'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Salaire (FCFA) (facultatif)'), { target: { value: '' } });
   await act(async () => { fireEvent.click(screen.getByText('Enregistrer')); });
   expect(api.updateStaff).toHaveBeenCalledWith(1, expect.objectContaining({ email: null, salary: null, status: 'Terminated', phone: '+23566000103' }));
   expect(screen.getByRole('button', { name: 'Partis 1' }).getAttribute('aria-current')).toBe('true');

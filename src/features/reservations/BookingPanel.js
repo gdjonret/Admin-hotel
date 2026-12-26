@@ -3,19 +3,19 @@ import React from 'react';
 import { MdClose } from 'react-icons/md';
 import { addDaysYmd } from '../../lib/dates';
 import { formatCountry, formatFCFA, formatPhone, formatRoomType } from '../../lib/formatters';
-import { canRestore, nightsText, statusOf, stayOf, stayText } from './bookings';
+import { canRestore, extraNightsOf, lateText, nightsText, statusOf, stayOf, stayText } from './bookings';
 
 const absentText = (booking, today) => {
   const deadline = stayText([addDaysYmd(booking.checkInDate, 1), addDaysYmd(booking.checkInDate, 1)], today);
-  const reason = `Son arrivée n'a pas été enregistrée avant le ${deadline} à midi.`;
+  const reason = `Son arrivée n’a pas été enregistrée avant le ${deadline} à midi.`;
   return canRestore(booking)
     ? `${reason} Si le client est venu, restaurez la réservation, puis enregistrez son arrivée.`
     : `${reason} Le délai de 24 heures pour restaurer la réservation est passé.`;
 };
 
 /** Which buttons fit the booking: the first is the main one. */
-const actionsOf = (booking, { isAdmin, balance }) => {
-  const payments = { id: 'payments', label: balance > 0 ? 'Enregistrer un paiement' : 'Voir les paiements' };
+const actionsOf = (booking, { isAdmin, payable }) => {
+  const payments = { id: 'payments', label: payable ? 'Enregistrer un paiement' : 'Voir les paiements' };
   const edit = { id: 'edit', label: 'Modifier la réservation' };
   const room = { id: 'room', label: booking.roomNumber ? 'Changer de chambre' : 'Choisir une chambre' };
   const cancel = { id: 'cancel', label: 'Annuler la réservation', danger: true };
@@ -26,7 +26,7 @@ const actionsOf = (booking, { isAdmin, balance }) => {
     case 'PENDING':
       return [{ id: 'confirm', label: 'Confirmer la réservation' }, room, edit, details, cancel];
     case 'CONFIRMED':
-      return [{ id: 'checkin', label: "Enregistrer l'arrivée" }, isAdmin && payments, room, edit, details, cancel];
+      return [{ id: 'checkin', label: "Enregistrer l’arrivée" }, isAdmin && payments, room, edit, details, cancel];
     case 'CHECKED_IN':
       return [{ id: 'checkout', label: 'Enregistrer le départ' }, isAdmin && payments,
         { id: 'charge', label: 'Ajouter des frais' }, { id: 'receipt', label: 'Voir le reçu' }, edit, details];
@@ -39,17 +39,19 @@ const actionsOf = (booking, { isAdmin, balance }) => {
   }
 };
 
-export default function BookingPanel({ booking, today, total, isAdmin, busy, onAction, onClose, titleRef }) {
+/** total: with the nights of a late departure; recorded: what the server lets the guest pay before the departure. */
+export default function BookingPanel({ booking, today, total, recorded, isAdmin, busy, onAction, onClose, titleRef }) {
   const paid = Number(booking.amountPaid || 0);
   const balance = Math.max(0, total - paid);
   const closed = ['CANCELLED', 'NO_SHOW'].includes(booking.status);
-  const [main, ...others] = actionsOf(booking, { isAdmin, balance });
+  const [main, ...others] = actionsOf(booking, { isAdmin, payable: recorded > paid });
+  const status = statusOf(booking, today);
   const stay = stayOf(booking);
   const home = [booking.city?.trim(), formatCountry(booking.country)].filter(Boolean).join(', ');
-  const room = [booking.roomNumber, formatRoomType(booking.roomType).trim()].filter(Boolean).join(', ');
+  const room = [booking.roomNumber, formatRoomType(booking.roomType)].filter(Boolean).join(', ');
 
   return (
-    <aside className="bk-panel" aria-label={`Réservation de ${booking.guestName}`}>
+    <section className="bk-panel" aria-label={`Réservation de ${booking.guestName}`}>
       <button type="button" className="bk-close" aria-label="Fermer les détails" onClick={onClose}>
         <MdClose size={22} />
       </button>
@@ -58,10 +60,10 @@ export default function BookingPanel({ booking, today, total, isAdmin, busy, onA
       {home && <p className="bk-home">{home}</p>}
 
       <dl>
-        <dt>Statut</dt><dd>{statusOf(booking, today).label}</dd>
+        <dt>Statut</dt><dd className="bk-state bk-strong" style={{ '--dot': status.color }}>{status.label}</dd>
         <dt>{closed ? 'Séjour prévu' : 'Séjour'}</dt>
         <dd>{[stayText(stay, today), nightsText(stay)].filter(Boolean).join(', ')}</dd>
-        <dt>Chambre</dt><dd>{room}{!booking.roomNumber && !closed && <span className="bk-muted"> (à choisir)</span>}</dd>
+        <dt>Chambre</dt><dd>{!booking.roomNumber && !closed ? `À choisir, ${room}` : room}</dd>
         <dt>Référence</dt><dd>{booking.bookingReference || '—'}</dd>
         {closed && <><dt>Total</dt><dd>{formatFCFA(total)}</dd></>}
         {closed && paid > 0 && <><dt>Payé</dt><dd>{formatFCFA(paid)}</dd></>}
@@ -73,6 +75,7 @@ export default function BookingPanel({ booking, today, total, isAdmin, busy, onA
           <dt className="bk-strong">Reste</dt><dd className="bk-strong">{formatFCFA(balance)}</dd>
         </dl>
       )}
+      {extraNightsOf(booking, today) > 0 && <p className="bk-late">{lateText(booking.checkOutDate, today)}</p>}
       {booking.specialRequests?.trim() && (
         <div className="bk-request">
           <h3>Demande spéciale</h3>
@@ -94,6 +97,6 @@ export default function BookingPanel({ booking, today, total, isAdmin, busy, onA
           </button>
         ))}
       </div>
-    </aside>
+    </section>
   );
 }

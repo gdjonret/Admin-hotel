@@ -66,7 +66,7 @@ export default function ChargeModal({ reservation, total = 0, onClose, onSubmit 
             <SelectField label="Catégorie" options={CATEGORIES} {...field('category')} />
             <MoneyField label="Montant (FCFA)" {...field('amount')} />
           </div>
-          <TextField label="Description" placeholder="Exemple : petit-déjeuner pour 2" {...field('description')} />
+          <TextField label="Description" placeholder="Exemple : petit-déjeuner pour 2" {...field('description')} />
         </div>
         <Total label="Nouveau total" value={formatFCFA(Number(total) + (Number(form.amount) || 0))} />
       </Section>

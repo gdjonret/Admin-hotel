@@ -16,7 +16,7 @@ export const lastLoginText = (value, now = new Date()) => {
   if (!value) return 'Jamais';
   const date = new Date(value);
   const time = date.toLocaleTimeString('fr-FR', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' });
-  if (dayOf(date) === dayOf(now)) return `Aujourd'hui à ${time}`;
+  if (dayOf(date) === dayOf(now)) return `Aujourd’hui à ${time}`;
   if (dayOf(date) === dayOf(new Date(now.getTime() - 86400000))) return `Hier à ${time}`;
   const year = dayOf(date).slice(0, 4) === dayOf(now).slice(0, 4) ? undefined : 'numeric';
   return date.toLocaleDateString('fr-FR', { timeZone: ZONE, day: 'numeric', month: 'long', year });
@@ -27,7 +27,7 @@ export const checkPassword = (password) => (password.length < 8 ? { password: 'A
 export const checkAccount = (form) => ({
   ...(!form.firstName.trim() && { firstName: 'Entrez le prénom' }),
   ...(!form.lastName.trim() && { lastName: 'Entrez le nom' }),
-  ...(!form.username.trim() ? { username: "Entrez le nom d'utilisateur" }
+  ...(!form.username.trim() ? { username: "Entrez le nom d’utilisateur" }
     : /[\s@]/.test(form.username.trim()) && { username: 'Sans espace ni @' }),
   ...(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim()) && { email: 'Entrez une adresse e-mail complète' })
 });

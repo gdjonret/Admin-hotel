@@ -41,10 +41,11 @@ const open = async () => {
   render(<Rooms />);
   await waitFor(() => expect(screen.queryByText('Chargement des chambres…')).toBeNull());
 };
+const PANEL = /^Chambre \d/;
 const row = (number) => screen.getByRole('button', { name: new RegExp(`^Chambre ${number}`) });
 const actions = (number) => {
   fireEvent.click(row(number));
-  return within(screen.getByRole('complementary')).getAllByRole('button').map((button) => button.textContent).filter(Boolean);
+  return within(screen.getByRole('region', { name: PANEL })).getAllByRole('button').map((button) => button.textContent).filter(Boolean);
 };
 
 test('each room shows what happens today, from its bookings', async () => {
@@ -52,13 +53,13 @@ test('each room shows what happens today, from its bookings', async () => {
   expect(row('011').textContent).toContain('Libre');
   expect(row('012').textContent).toContain('OccupéeFatimé');
   expect(row('013').textContent).toContain('Départ en retardIssa');
-  expect(row('014').textContent).toContain("Arrivée aujourd'huiAwa");
+  expect(row('014').textContent).toContain("Arrivée aujourd’huiAwa");
   // Booked for later: free tonight, whatever the status kept by the server
   expect(row('015').textContent).toContain('Libre');
   expect(row('016').textContent).toContain('Hors service');
   expect(row('017').textContent).toContain('Libre');
   expect(screen.getByRole('button', { name: 'Libres 3' })).toBeTruthy();
-  expect(screen.getByText(/^1 client attendu aujourd'hui n'a pas encore de chambre/)).toBeTruthy();
+  expect(screen.getByText(/^1 client attendu aujourd’hui n’a pas encore de chambre/)).toBeTruthy();
 });
 
 test('each room offers only what is possible', async () => {

@@ -26,7 +26,8 @@
 
 .dashboard-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -93,7 +94,7 @@
 /* Figures in one strip */
 .day-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   margin: 0 0 1.5rem;
   background: var(--line);
@@ -111,7 +112,7 @@
 
 .day-strip dd:not(.day-note) {
   margin: 0.4rem 0 0.25rem;
-  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-size: 1.5rem;
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -124,17 +125,6 @@
   margin: 0;
 }
 
-.day-trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.day-trend.positive {
-  color: var(--green);
-}
-
-.day-trend.negative,
 .day-strip .day-late {
   color: var(--red);
 }
@@ -248,19 +238,19 @@
   height: 8px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #2f6fb3;
+  background: var(--dot-expected);
 }
 
 .late .day-status::before {
-  background: var(--red);
+  background: var(--dot-late);
 }
 
 .soon .day-status::before {
-  background: #c77d0a;
+  background: var(--dot-today);
 }
 
 .done .day-status::before {
-  background: var(--green);
+  background: var(--dot-quiet);
 }
 
 .day-table .done th,
@@ -275,7 +265,7 @@
   padding: 0 1rem;
   background: var(--white);
   color: var(--green-dark);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control);
   border-radius: 6px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -294,6 +284,23 @@
 
 .day-row-btn.urgent:hover {
   background: var(--green-dark);
+}
+
+/* The buttons of the table have one width, whatever they say */
+.day-action .day-row-btn {
+  width: 188px;
+}
+
+.day-short {
+  display: none;
+}
+
+.day-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .day-quiet {
@@ -344,7 +351,7 @@
 
 .day-rooms-bar .maintenance,
 .day-rooms .maintenance::before {
-  background: #c77d0a;
+  background: var(--dot-quiet);
 }
 
 .day-rooms-bar .free,
@@ -378,10 +385,10 @@
   font-weight: 600;
 }
 
-/* List of alerts */
+/* What is left to do, and who still has to pay */
 .day-list {
   list-style: none;
-  margin: 0;
+  margin: 0.5rem 0 0;
   padding: 0;
 }
 
@@ -415,6 +422,52 @@
   color: var(--muted);
 }
 
+.day-list li + li .day-owed {
+  border-top: 1px solid var(--line);
+}
+
+.day-owed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: calc(100% + 1.5rem);
+  min-height: 56px;
+  margin: 0 -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.day-owed:hover {
+  background: var(--soft);
+}
+
+.day-owed > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.day-owed :is(strong, span span) {
+  display: block;
+  font-weight: 600;
+}
+
+.day-owed span span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.day-owed b {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .dashboard-container button:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
@@ -426,31 +479,19 @@
   }
 }
 
-/* Phones: one block per guest, with its button always in view */
-@media (max-width: 768px) {
-  .dashboard-container {
-    padding: 1.25rem 1rem 2rem;
-  }
-
-  .day-primary-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
+@media (max-width: 1000px) {
   .day-strip {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .day-strip > div {
-    padding: 1rem;
-  }
+/* The table follows its own width, since the menu takes part of the window: on a tablet
+   each guest takes two lines, with the button always in view */
+.day-movements {
+  container-type: inline-size;
+}
 
-  .day-panel-header,
-  .day-panel-body {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
+@container (max-width: 759px) {
   .day-table thead {
     position: absolute;
     width: 1px;
@@ -466,27 +507,47 @@
 
   .day-table tbody tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.75rem;
-    row-gap: 0.2rem;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    row-gap: 0.125rem;
     align-items: center;
     height: auto;
-    padding: 0.875rem 1rem;
+    min-height: 72px;
+    padding: 0.875rem 1.5rem;
   }
 
   .day-table tbody tr:first-child {
     border-top: 0;
   }
 
-  .day-table tbody th:first-child,
-  .day-table tbody td {
+  .day-table tbody :is(th, td) {
     display: block;
     grid-column: 1;
     padding: 0;
   }
 
-  .day-table tbody td {
+  .day-table tbody td:not(.day-status):not(.day-action) {
+    color: var(--muted);
     font-size: 0.875rem;
+  }
+
+  .day-table tbody td:nth-of-type(1) { grid-row: 2; }
+  .day-table tbody .day-status { grid-column: 2; grid-row: 1; }
+  .day-table tbody td:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+  .day-table tbody .day-action { grid-column: 3; grid-row: 1 / span 2; }
+}
+
+/* On a phone, one block per guest */
+@container (max-width: 559px) {
+  .day-table tbody tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.875rem 1rem;
+  }
+
+  .day-table tbody .day-status,
+  .day-table tbody td:nth-of-type(2) {
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .day-table tbody .day-action {
@@ -494,4 +555,40 @@
     grid-row: 1 / span 4;
   }
 
+  .day-action .day-row-btn {
+    width: 96px;
+    padding: 0;
+  }
+
+  .day-full { display: none; }
+  .day-short { display: inline; }
+}
+
+@media (max-width: 768px) {
+  .dashboard-container {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .dashboard-title {
+    font-size: 1.5rem;
+  }
+
+  .day-primary-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .day-strip > div {
+    padding: 1rem;
+  }
+
+  .day-strip dd:not(.day-note) {
+    font-size: 1.25rem;
+  }
+
+  .day-panel-header,
+  .day-panel-body {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
 }

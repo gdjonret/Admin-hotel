@@ -51,7 +51,8 @@ const open = async (link = '') => {
   await waitFor(() => expect(api.getAllReservations).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText('Chargement des réservations…')).toBeNull());
 };
-const buttons = () => within(screen.getByRole('complementary')).getAllByRole('button').map((button) => button.textContent).filter(Boolean);
+const PANEL = /^Réservation de/;
+const buttons = () => within(screen.getByRole('region', { name: PANEL })).getAllByRole('button').map((button) => button.textContent).filter(Boolean);
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -63,7 +64,7 @@ test('each booking offers the action it needs first', async () => {
   await open();
   const first = (name) => { fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) })); return buttons()[0]; };
   expect(first('Hawa')).toBe('Confirmer la réservation');
-  expect(first('Mahamat')).toBe("Enregistrer l'arrivée");
+  expect(first('Mahamat')).toBe("Enregistrer l’arrivée");
   expect(first('Omar')).toBe('Enregistrer le départ');
   fireEvent.click(screen.getByRole('button', { name: 'Passées' }));
   expect(screen.getByText(/^Reste 20.000$/)).toBeTruthy();
@@ -76,8 +77,8 @@ test('each booking offers the action it needs first', async () => {
 test('the panel shows where the client comes from and what they asked, when it is known', async () => {
   await open();
   fireEvent.click(screen.getByText('Omar'));
-  expect(within(screen.getByRole('complementary')).getByText('Paris, France')).toBeTruthy();
-  expect(within(screen.getByRole('complementary')).getByText('Arrive tard le soir')).toBeTruthy();
+  expect(within(screen.getByRole('region', { name: PANEL })).getByText('Paris, France')).toBeTruthy();
+  expect(within(screen.getByRole('region', { name: PANEL })).getByText('Arrive tard le soir')).toBeTruthy();
   fireEvent.click(screen.getByText('Mahamat'));
   expect(document.querySelector('.bk-home')).toBeNull();
   expect(screen.queryByText('Demande spéciale')).toBeNull();
@@ -112,7 +113,7 @@ test('the dashboard link to a booking opens its details, never a wrong window', 
 test('a server problem is never shown as an empty list', async () => {
   api.getAllReservations.mockRejectedValue(new Error('panne'));
   await open();
-  expect(screen.getByRole('alert').textContent).toMatch(/n'ont pas pu être chargées/);
+  expect(screen.getByRole('alert').textContent).toMatch(/n’ont pas pu être chargées/);
   api.getAllReservations.mockResolvedValue(server);
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(await screen.findByRole('button', { name: /^Omar/ })).toBeTruthy();
@@ -124,7 +125,23 @@ test('cancelling asks first, then tells the server', async () => {
   fireEvent.click(screen.getByRole('button', { name: /^Mahamat/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Annuler la réservation' }));
   expect(api.cancelReservation).not.toHaveBeenCalled();
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Annuler la réservation' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Oui, annuler' }));
   await waitFor(() => expect(api.cancelReservation).toHaveBeenCalledWith(2));
   await act(async () => {});
+});
+
+test('the home page can ask for the bookings to confirm only', async () => {
+  await open('tab=all&only=pending');
+  expect(screen.getByRole('button', { name: /^Hawa/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Omar/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }));
+  expect(screen.getByRole('button', { name: /^Omar/ })).toBeTruthy();
+});
+
+test('a search without result can be cleared', async () => {
+  await open();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Effacer la recherche' })[1]);
+  expect(screen.getByRole('searchbox').value).toBe('');
+  expect(screen.getByRole('button', { name: /^Omar/ })).toBeTruthy();
 });

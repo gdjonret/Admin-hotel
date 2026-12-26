@@ -14,7 +14,8 @@
 
   --line: #dfe5e2;
   --line-soft: #edf1ef;
-  --line-strong: #c5cfca;  /* around fields and buttons */
+  --line-strong: #c5cfca;  /* stronger dividers */
+  --control: #83918a;      /* around fields and buttons */
 
   --red: #b3281d;
   --red-dark: #8f1f16;
@@ -23,6 +24,13 @@
   --amber-ink: #5f5334;
   --amber-line: #eee3cc;
   --amber-soft: #fffbf2;
+
+  /* The dot before a status */
+  --dot-late: #b3281d;     /* late, still to pay */
+  --dot-today: #b8740f;    /* today, waiting for the hotel */
+  --dot-expected: #3f5f8a; /* confirmed, expected */
+  --dot-good: #2d6a4f;     /* in the hotel, paid */
+  --dot-quiet: #6f7d76;    /* free, closed, finished */
 
   --bar: 70px;             /* height of the top bar */
   --menu: 240px;

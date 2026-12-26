@@ -75,9 +75,9 @@
 .ms-new .ms-top b::before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 0.5625rem;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
   border-radius: 50%;
   background: var(--green);
 }
@@ -89,7 +89,7 @@
 
 .ms-read h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;

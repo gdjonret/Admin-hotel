@@ -30,7 +30,7 @@ test('dates that make no sense are explained', () => {
   expect(dateError({ from: '2024-12-25', to: today }, today)).toBeNull();
   expect(dateError({ from: '', to: today }, today)).toMatch('deux dates');
   expect(dateError({ from: '2026-12-20', to: '2026-12-10' }, today)).toMatch('avant');
-  expect(dateError({ from: '2026-12-20', to: '2026-12-26' }, today)).toMatch("aujourd'hui");
+  expect(dateError({ from: '2026-12-20', to: '2026-12-26' }, today)).toMatch("aujourd’hui");
   expect(dateError({ from: '2024-12-24', to: today }, today)).toMatch('2 ans');
 });
 
@@ -42,14 +42,14 @@ test('periods are written in French', () => {
 });
 
 test('the period compared with is named', () => {
-  expect(compare('2026-12-25', '2026-11-01', '2026-11-25')).toBe('+14 % par rapport à la période du 1er au 25 novembre');
-  expect(compare('2026-11-30', '2026-10-01', '2026-10-31')).toBe('+14 % par rapport à octobre');
-  expect(compare('2026-01-31', '2025-12-01', '2025-12-31')).toBe('+14 % par rapport à décembre 2025');
-  expect(compare('2025-12-31', '2024-01-01', '2024-12-31')).toBe('+14 % par rapport à 2024');
-  expect(compare('2026-12-25', '2025-01-01', '2025-12-25')).toBe('+14 % par rapport à la période du 1er janvier au 25 décembre 2025');
-  expect(compare('2026-12-25', '2026-12-24', '2026-12-24')).toBe('+14 % par rapport au 24 décembre');
+  expect(compare('2026-12-25', '2026-11-01', '2026-11-25')).toBe('+14 % par rapport à la période du 1er au 25 novembre');
+  expect(compare('2026-11-30', '2026-10-01', '2026-10-31')).toBe('+14 % par rapport à octobre');
+  expect(compare('2026-01-31', '2025-12-01', '2025-12-31')).toBe('+14 % par rapport à décembre 2025');
+  expect(compare('2025-12-31', '2024-01-01', '2024-12-31')).toBe('+14 % par rapport à 2024');
+  expect(compare('2026-12-25', '2025-01-01', '2025-12-25')).toBe('+14 % par rapport à la période du 1er janvier au 25 décembre 2025');
+  expect(compare('2026-12-25', '2026-12-24', '2026-12-24')).toBe('+14 % par rapport au 24 décembre');
   expect(compare('2026-12-25', '2026-12-24', '2026-12-24', 0)).toBe('Rien reçu le 24 décembre');
-  expect(compare('2026-12-25', '2026-11-01', '2026-11-25', 200)).toBe('−43 % par rapport à la période du 1er au 25 novembre');
+  expect(compare('2026-12-25', '2026-11-01', '2026-11-25', 200)).toBe('−43 % par rapport à la période du 1er au 25 novembre');
 });
 
 test('short periods are drawn by day and long ones by month', () => {

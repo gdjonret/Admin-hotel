@@ -4,31 +4,68 @@ import './components/dashboard-minimal.css';
 import { getDashboardStats } from '../../api/dashboard';
 import eventBus, { EVENTS } from '../../utils/eventBus';
 import http from '../../api/http';
-import {
-  MdTrendingUp,
-  MdTrendingDown,
-  MdTrendingFlat,
-  MdAdd,
-  MdEventAvailable,
-  MdWarning
-} from 'react-icons/md';
+import { MdAdd, MdEventAvailable, MdWarning } from 'react-icons/md';
 import PageLoading from '../../components/PageLoading';
+import { useRooms } from '../../context/RoomContext';
 import { useRole } from '../../hooks/useRole';
+import { useTaxCalculation } from '../../hooks/useTaxCalculation';
+import { addDaysYmd, todayYmdTZ } from '../../lib/dates';
+import { formatFCFA, formatNumber } from '../../lib/formatters';
+import { FILTERS, totalOf } from '../reservations/bookings';
+import { useBookings } from '../reservations/components/hooks/useBookings';
 import { alertMessage, alertTitle, roomLabel } from './dashboardText';
-import { hasArrived, hasLeft, isLate, movementsOf, tasksFrom } from './todaysWork';
+import {
+  balancesFrom, balancesFromAlerts, hasArrived, hasLeft, isBalance, isLate, isLateArrival, movementsOf, tasksFrom, withDelay
+} from './todaysWork';
 
 const TASKS_SHOWN = 4;
+
+// The full name of each button, and what is left of it on a phone
+const ACTIONS = {
+  checkin: { label: "Enregistrer l’arrivée", short: 'Arrivée' },
+  checkout: { label: 'Enregistrer le départ', short: 'Départ' },
+  confirm: { label: 'Voir la demande', short: 'Voir' }
+};
+
+/** What was received yesterday. Without an answer the line is left out. */
+const receivedYesterday = async () => {
+  const yesterday = addDaysYmd(todayYmdTZ(), -1);
+  try {
+    const { data } = await http.get('/api/admin/reports/period', { params: { from: yesterday, to: yesterday } });
+    return data?.received ?? null;
+  } catch (error) {
+    return null;
+  }
+};
+
+/** The first lines of a list, and a button for the others. */
+function ShortList({ items, children }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="day-list">{(all ? items : items.slice(0, TASKS_SHOWN)).map(children)}</ul>
+      {items.length > TASKS_SHOWN && (
+        <button type="button" className="day-link" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Voir moins' : `Voir tout (${items.length - TASKS_SHOWN} de plus)`}
+        </button>
+      )}
+    </>
+  );
+}
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const { isAdmin } = useRole();
+  const { getRoomPrice } = useRooms();
+  const { calculateTaxes, loading: taxesLoading } = useTaxCalculation();
+  const { bookings, status: bookingsStatus, reload: loadBookings } = useBookings();
   // null until the figures have been received: zeros would look like an empty hotel
   const [stats, setStats] = useState(null);
+  const [yesterday, setYesterday] = useState(null);
   const [arrivals, setArrivals] = useState([]);
   const [departures, setDepartures] = useState([]);
   const [pendingBookings, setPendingBookings] = useState([]);
   const [alerts, setAlerts] = useState([]);
-  const [showAllTasks, setShowAllTasks] = useState(false);
   // Per section: 'loading' the first time, then 'ready' or 'error'
   const [status, setStatus] = useState({
     stats: 'loading', schedule: 'loading', alerts: 'loading'
@@ -45,8 +82,10 @@ const Dashboard = () => {
   }, []);
 
   const loadStats = useCallback(() => load('stats', async () => {
-    setStats(await getDashboardStats());
-  }), [load]);
+    const [figures, received] = await Promise.all([getDashboardStats(), isAdmin ? receivedYesterday() : null]);
+    setStats(figures);
+    setYesterday(received);
+  }), [load, isAdmin]);
 
   const loadSchedule = useCallback(() => load('schedule', async () => {
     const [arrivalsRes, departuresRes, pendingRes] = await Promise.all([
@@ -70,16 +109,20 @@ const Dashboard = () => {
       loadStats();
       loadSchedule();
     };
+    const refreshAll = () => {
+      refresh();
+      loadBookings();
+    };
     refresh();
-    const interval = setInterval(refresh, 300000);
-    const unsubscribeCheckIn = eventBus.on(EVENTS.GUEST_CHECKED_IN, refresh);
-    const unsubscribeCheckOut = eventBus.on(EVENTS.GUEST_CHECKED_OUT, refresh);
+    const interval = setInterval(refreshAll, 300000);
+    const unsubscribeCheckIn = eventBus.on(EVENTS.GUEST_CHECKED_IN, refreshAll);
+    const unsubscribeCheckOut = eventBus.on(EVENTS.GUEST_CHECKED_OUT, refreshAll);
     return () => {
       clearInterval(interval);
       unsubscribeCheckIn();
       unsubscribeCheckOut();
     };
-  }, [loadStats, loadSchedule]);
+  }, [loadStats, loadSchedule, loadBookings]);
 
   useEffect(() => {
     loadAlerts();
@@ -91,85 +134,57 @@ const Dashboard = () => {
     loadStats();
     loadSchedule();
     loadAlerts();
-  };
-
-  // Format FCFA currency
-  const formatFCFA = (amount) => {
-    if (amount == null) return '0 FCFA';
-    if (amount < 0) {
-      console.warn('Negative revenue detected:', amount);
-      return '0 FCFA';
-    }
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'decimal',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount) + ' FCFA';
-  };
-
-  // Get trend icon and class
-  const getTrendDisplay = (change) => {
-    if (change == null) {
-      return { icon: null, className: 'neutral', text: 'Rien reçu hier' };
-    }
-    if (change > 0) {
-      return { icon: <MdTrendingUp size={14} />, className: 'positive', text: `+${change} % par rapport à hier` };
-    } else if (change < 0) {
-      return { icon: <MdTrendingDown size={14} />, className: 'negative', text: `${change} % par rapport à hier` };
-    }
-    // Exactly 0 - stable
-    return { icon: <MdTrendingFlat size={14} />, className: 'neutral', text: 'Comme hier' };
+    loadBookings();
   };
 
   // Each button opens the existing window, which keeps the payment, room and time checks
   const openBooking = {
     checkin: (id) => navigate(`/reservations?tab=all&action=checkin&bookingId=${id}`),
     checkout: (id) => navigate(`/reservations?tab=all&action=checkout&bookingId=${id}`),
-    confirm: (id) => navigate(`/reservations?tab=Pending&action=view&bookingId=${id}`),
+    confirm: (id) => navigate(`/reservations?tab=all&action=view&bookingId=${id}`),
     view: (id) => navigate(`/reservations?tab=all&action=view&bookingId=${id}`)
   };
-  const ACTION_LABELS = { checkin: "Enregistrer l'arrivée", checkout: 'Enregistrer le départ', confirm: 'Confirmer' };
+
+  /** One booking opens at once; several open their list. */
+  const openWaiting = (filter, waiting) => (waiting.length === 1
+    ? openBooking.view(waiting[0].id)
+    : navigate(`/reservations?tab=all&only=${filter}`));
 
   const taskAction = (task) => {
     if (task.type === 'room_assignment') {
-      return { label: 'Attribuer', run: () => navigate('/reservations?tab=arrivals') };
+      return { label: 'Attribuer', run: () => openWaiting('no-room', bookings.filter(FILTERS['no-room'].keeps)) };
     }
     if (!task.bookingId) return null;
-    if (task.type === 'checkin_required') return { label: 'Voir', run: () => openBooking.view(task.bookingId) };
     if (task.type === 'overdue_checkout') return { label: 'Enregistrer', run: () => openBooking.checkout(task.bookingId) };
     return { label: 'Voir', run: () => openBooking.view(task.bookingId) };
   };
 
-  const movements = movementsOf(arrivals, departures, alerts);
-  const arrivalsLeft = arrivals.filter((guest) => !hasArrived(guest)).length;
+  const today = todayYmdTZ('Africa/Ndjamena');
+  const guests = withDelay(arrivals, bookings, today);
+  const movements = movementsOf(guests, departures, alerts);
+  const arrivalsLeft = guests.filter((guest) => !hasArrived(guest)).length;
+  const lateArrivals = guests.filter(isLateArrival).length;
   const departuresLeft = departures.filter((guest) => !hasLeft(guest)).length;
   const lateDepartures = departures.filter((guest) => isLate(guest, alerts)).length;
   // Nothing was ever received: a zero would look like a day without guests
-  const scheduleUnknown = status.schedule === 'loading'
-    || (status.schedule === 'error' && movements.length === 0);
+  const scheduleUnknown = status.schedule === 'error' && movements.length === 0;
 
-  const tasks = tasksFrom(alerts, arrivals, departures);
-  const visibleTasks = showAllTasks ? tasks : tasks.slice(0, TASKS_SHOWN);
+  const known = bookingsStatus === 'ready' || bookings.length > 0;
+  const balances = known
+    ? balancesFrom(bookings, today, (booking) => totalOf(booking, calculateTaxes, getRoomPrice, today))
+    : balancesFromAlerts(alerts);
+  const tasks = tasksFrom(alerts, arrivals, departures).filter((task) => !isBalance(task));
   const todayLabel = new Date().toLocaleDateString('fr-FR', {
     timeZone: 'Africa/Ndjamena', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   });
 
-  const renderTrend = (change) => {
-    const trend = getTrendDisplay(change);
-    return (
-      <span className={`day-trend ${trend.className}`}>
-        {trend.icon} {trend.text}
-      </span>
-    );
-  };
-
   const remainingText = (left, total, done) => {
     if (left > 0) return 'à enregistrer';
-    return total > 0 ? done : "aujourd'hui";
+    return total > 0 ? done : "aujourd’hui";
   };
 
   // Everything appears together, so that no button moves under a finger
-  if (Object.values(status).includes('loading')) return <PageLoading />;
+  if (Object.values(status).includes('loading') || bookingsStatus === 'loading' || taxesLoading) return <PageLoading />;
 
   return (
     <div className="dashboard-container">
@@ -188,13 +203,13 @@ const Dashboard = () => {
         </button>
       </div>
 
-      {Object.values(status).includes('error') && (
+      {(Object.values(status).includes('error') || bookingsStatus === 'error') && (
         <div className="dashboard-notice" role="alert">
           <MdWarning size={20} />
           <span>
             {stats
-              ? "Certaines informations n'ont pas pu être mises à jour."
-              : "Impossible de charger les chiffres de l'hôtel. Vérifiez la connexion internet."}
+              ? "Certaines informations n’ont pas pu être mises à jour."
+              : "Les chiffres de l’hôtel n’ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez."}
           </span>
           <button type="button" onClick={reloadAll}>Réessayer</button>
         </div>
@@ -203,17 +218,17 @@ const Dashboard = () => {
       <dl className="day-strip">
         {stats && (
           <div>
-            <dt>Taux d'occupation</dt>
-            <dd>{stats.occupancyRate || 0} %</dd>
+            <dt>Taux d’occupation</dt>
+            <dd>{stats.occupancyRate || 0} %</dd>
             <dd className="day-note">{stats.occupiedRooms || 0} chambre{stats.occupiedRooms > 1 ? 's' : ''} sur {stats.totalRooms || 0}</dd>
           </div>
         )}
         <div>
           <dt>Arrivées</dt>
           <dd>{scheduleUnknown ? '–' : arrivalsLeft}</dd>
-          {!scheduleUnknown && (
-            <dd className="day-note">{remainingText(arrivalsLeft, arrivals.length, 'toutes enregistrées')}</dd>
-          )}
+          {!scheduleUnknown && (lateArrivals > 0
+            ? <dd className="day-note day-late">{lateArrivals} en retard</dd>
+            : <dd className="day-note">{remainingText(arrivalsLeft, arrivals.length, 'toutes enregistrées')}</dd>)}
         </div>
         <div>
           <dt>Départs</dt>
@@ -226,13 +241,15 @@ const Dashboard = () => {
           <div>
             <dt>Revenus du jour</dt>
             <dd>{formatFCFA(stats.todaysRevenue)}</dd>
-            <dd className="day-note">{renderTrend(stats.todaysRevenueChange)}</dd>
+            {yesterday != null && (
+              <dd className="day-note">{yesterday > 0 ? `${formatFCFA(yesterday)} hier, journée entière` : 'Rien reçu hier'}</dd>
+            )}
           </div>
         ) : (
           <div>
-            <dt>Réservations totales</dt>
-            <dd>{stats.totalReservations || 0}</dd>
-            <dd className="day-note">{stats.newReservationsLastWeek || 0} ces 7 derniers jours</dd>
+            <dt>Chambres libres</dt>
+            <dd>{stats.availableRooms || 0}</dd>
+            <dd className="day-note">sur {stats.totalRooms || 0}</dd>
           </div>
         ))}
       </dl>
@@ -245,10 +262,8 @@ const Dashboard = () => {
               Toutes les réservations
             </button>
           </div>
-          {status.schedule === 'loading' ? (
-            <p className="day-empty">Chargement...</p>
-          ) : scheduleUnknown ? (
-            <p className="day-empty">Impossible de charger les arrivées et les départs</p>
+          {scheduleUnknown ? (
+            <p className="day-empty">Les arrivées et les départs n’ont pas pu être chargés.</p>
           ) : movements.length === 0 ? (
             <div className="day-quiet">
               <MdEventAvailable size={32} aria-hidden="true" />
@@ -263,7 +278,7 @@ const Dashboard = () => {
                   <th scope="col">Chambre</th>
                   <th scope="col">Mouvement</th>
                   <th scope="col">Statut</th>
-                  <th scope="col">Action</th>
+                  <th scope="col"><span className="day-hidden">Action</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -278,10 +293,11 @@ const Dashboard = () => {
                         <button
                           type="button"
                           className={`day-row-btn ${tone === 'late' ? 'urgent' : ''}`}
-                          aria-label={`${ACTION_LABELS[action]} : ${guest.guestName || 'ce client'}`}
+                          aria-label={`${ACTIONS[action].label} : ${guest.guestName || 'ce client'}`}
                           onClick={() => openBooking[action](guest.id)}
                         >
-                          {action === 'confirm' ? 'Confirmer' : 'Enregistrer'}
+                          <span className="day-full">{ACTIONS[action].label}</span>
+                          <span className="day-short">{ACTIONS[action].short}</span>
                         </button>
                       )}
                     </td>
@@ -301,8 +317,8 @@ const Dashboard = () => {
                   ? `${pendingBookings.length} clients attendent une réponse.`
                   : '1 client attend une réponse.'}
               </p>
-              <button type="button" className="day-link" onClick={() => navigate('/reservations?tab=Pending')}>
-                Ouvrir la liste
+              <button type="button" className="day-link" onClick={() => openWaiting('pending', pendingBookings)}>
+                {pendingBookings.length > 1 ? 'Ouvrir la liste' : 'Voir la demande'}
               </button>
             </section>
           )}
@@ -310,8 +326,8 @@ const Dashboard = () => {
           {tasks.length > 0 && (
             <section className="day-panel day-panel-body">
               <h2>À traiter</h2>
-              <ul className="day-list">
-                {visibleTasks.map((task) => {
+              <ShortList items={tasks}>
+                {(task) => {
                   const action = taskAction(task);
                   return (
                     <li key={task.id} className="day-row">
@@ -324,18 +340,27 @@ const Dashboard = () => {
                       )}
                     </li>
                   );
-                })}
-              </ul>
-              {tasks.length > TASKS_SHOWN && (
-                <button
-                  type="button"
-                  className="day-link"
-                  aria-expanded={showAllTasks}
-                  onClick={() => setShowAllTasks(!showAllTasks)}
-                >
-                  {showAllTasks ? 'Voir moins' : `Voir tout (${tasks.length - TASKS_SHOWN} de plus)`}
-                </button>
-              )}
+                }}
+              </ShortList>
+            </section>
+          )}
+
+          {balances.length > 0 && (
+            <section className="day-panel day-panel-body">
+              <h2>Soldes à payer (FCFA)</h2>
+              <ShortList items={balances}>
+                {({ id, name, detail, amount }) => (
+                  <li key={id}>
+                    <button type="button" className="day-owed" onClick={() => openBooking.view(id)}>
+                      <span>
+                        <strong>{name}</strong>
+                        {detail && <span>{detail}</span>}
+                      </span>
+                      <b>{formatNumber(amount)}</b>
+                    </button>
+                  </li>
+                )}
+              </ShortList>
             </section>
           )}
 
@@ -355,7 +380,7 @@ const Dashboard = () => {
                 <li className="occupied">Occupées <strong>{stats.occupiedRooms || 0}</strong></li>
                 <li className="free">Libres <strong>{stats.availableRooms || 0}</strong></li>
                 {stats.maintenanceRooms > 0 && (
-                  <li className="maintenance">En maintenance <strong>{stats.maintenanceRooms}</strong></li>
+                  <li className="maintenance">Hors service <strong>{stats.maintenanceRooms}</strong></li>
                 )}
               </ul>
               <button type="button" className="day-link" onClick={() => navigate('/rooms')}>

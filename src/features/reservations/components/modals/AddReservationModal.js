@@ -12,7 +12,7 @@ import { nightsPrice, stayText, taxLines } from '../../bookings';
 
 const EMPTY = {
   firstName: '', lastName: '', phone: '', email: '', country: '', city: '', zipCode: '',
-  arrivalDate: '', departureDate: '', adults: '1', roomType: '', specialRequest: '', paymentMethod: 'CASH',
+  arrivalDate: '', departureDate: '', adults: '1', kids: '0', roomType: '', specialRequest: '', paymentMethod: 'CASH',
   company: '' // hidden field: only robots fill it
 };
 
@@ -27,11 +27,12 @@ const check = (form) => {
   if (!form.lastName.trim()) errors.lastName = 'Entrez le nom';
   if (!isPhoneValid(form.phone)) errors.phone = 'Entrez un numéro complet, avec le code du pays';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) errors.email = 'Entrez une adresse e-mail complète';
-  if (!form.arrivalDate) errors.arrivalDate = "Choisissez la date d'arrivée";
+  if (!form.arrivalDate) errors.arrivalDate = "Choisissez la date d’arrivée";
   if (!form.departureDate) errors.departureDate = 'Choisissez la date de départ';
-  else if (form.arrivalDate && form.departureDate <= form.arrivalDate) errors.departureDate = "Le départ doit être après l'arrivée";
+  else if (form.arrivalDate && form.departureDate <= form.arrivalDate) errors.departureDate = "Le départ doit être après l’arrivée";
   if (!form.roomType) errors.roomType = 'Choisissez un type de chambre';
   if (!(Number(form.adults) >= 1)) errors.adults = 'Entrez au moins 1 adulte';
+  if (Number(form.kids) < 0) errors.kids = 'Entrez 0 ou plus';
   if (form.company.trim()) errors.company = 'Bot détecté';
   return errors;
 };
@@ -79,7 +80,7 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
       });
       await onSubmitSuccess?.(saved, keepsRoom);
     } catch (error) {
-      setProblem(error?.message || "La réservation n'a pas pu être créée. Veuillez réessayer.");
+      setProblem(error?.message || "La réservation n’a pas pu être créée. Veuillez réessayer.");
       setSaving(false);
     }
   };
@@ -89,7 +90,7 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
       <Section title="Résumé">
         <Lines rows={[
           ['Séjour', nights ? stayText([form.arrivalDate, form.departureDate], today) : '—'],
-          ['Chambre', form.roomType ? formatRoomType(form.roomType).trim() : '—'],
+          ['Chambre', form.roomType ? formatRoomType(form.roomType) : '—'],
           price && [nightsPrice(nights, rate), formatFCFA(rate * nights)],
           ...taxLines(price)
         ]} />
@@ -97,7 +98,7 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
       </Section>
       <Section title="Mode de paiement">
         <Options label="Mode de paiement" {...field('paymentMethod')}
-          options={[['CASH', "Espèces, à l'hôtel"], ['CARD', 'Carte de crédit ou débit']]} />
+          options={[['CASH', "Espèces, à l’hôtel"], ['CARD', 'Carte de crédit ou débit']]} />
       </Section>
     </>
   );
@@ -138,10 +139,11 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
           </div>
           <Options label="Type de chambre" {...field('roomType')}
             options={getRoomTypes().map(({ type, price: perNight }) => [
-              type, formatRoomType(type).trim(), `${formatFCFA(perNight)} / nuit`
+              type, formatRoomType(type), `${formatFCFA(perNight)} la nuit`
             ])} />
           <div className="fw-grid">
             <TextField label="Adultes" type="number" min={1} inputMode="numeric" {...field('adults')} />
+            <TextField label="Enfants" type="number" min={0} inputMode="numeric" {...field('kids')} />
           </div>
         </div>
       </Section>
@@ -151,14 +153,14 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
           <div className="fw-stack">
             {more.address && (
               <div className="fw-grid">
-                <TextField label="Pays" autoFocus={!guest} {...field('country')} />
-                <TextField label="Ville" {...field('city')} />
-                <TextField label="Code postal" {...field('zipCode')} />
+                <TextField label="Pays" optional autoFocus={!guest} {...field('country')} />
+                <TextField label="Ville" optional {...field('city')} />
+                <TextField label="Code postal" optional {...field('zipCode')} />
               </div>
             )}
             {more.request && (
-              <TextField label="Demande spéciale" multiline autoFocus maxLength={800}
-                placeholder="Exemple : arrivée tard le soir" help={`${form.specialRequest.length} / 800 caractères`}
+              <TextField label="Demande spéciale" optional multiline autoFocus maxLength={800}
+                placeholder="Exemple : arrivée tard le soir" help={`${form.specialRequest.length} / 800 caractères`}
                 {...field('specialRequest')} />
             )}
           </div>

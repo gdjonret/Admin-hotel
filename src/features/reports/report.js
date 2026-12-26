@@ -1,5 +1,5 @@
 import { todayYmdTZ } from '../../lib/dates';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatNumber } from '../../lib/formatters';
 
 const MONTHS_OFFERED = 24;
 const COUNTRIES_SHOWN = 5;
@@ -8,11 +8,7 @@ const LONGEST_BY_DAY = 62;
 const dateOf = (ymd) => new Date(`${ymd}T12:00:00Z`);
 const inFrench = (date, options) => date.toLocaleDateString('fr-FR', { timeZone: 'UTC', ...options });
 
-/** The usual amounts, with wider spaces that stay readable in large figures */
-export const money = (amount) => formatFCFA(amount).replace(/\u202f/g, '\u00a0');
-
-export const nightsText = (nights, available) =>
-  `${nights.toLocaleString('fr-FR')} sur ${available.toLocaleString('fr-FR')}`.replace(/\u202f/g, '\u00a0');
+export const nightsText = (nights, available) => `${formatNumber(nights)} sur ${formatNumber(available)}`;
 
 const monthName = (ymd) => inFrench(dateOf(ymd), { month: 'long' });
 const yearOf = (ymd) => ymd.slice(0, 4);
@@ -45,7 +41,7 @@ export function monthsOffered(today = todayYmdTZ()) {
 }
 
 export const PERIODS = [
-  { value: 'today', label: "Aujourd'hui" },
+  { value: 'today', label: "Aujourd’hui" },
   { value: 'week', label: '7 derniers jours' },
   { value: 'month', label: 'Ce mois' },
   { value: 'last-month', label: 'Mois précédent' },
@@ -73,7 +69,7 @@ export function datesOf(period, today = todayYmdTZ()) {
 export function dateError({ from, to }, today = todayYmdTZ()) {
   if (!from || !to) return 'Indiquez les deux dates.';
   if (from > to) return 'La première date doit être avant la deuxième.';
-  if (to > today) return "La deuxième date ne peut pas être après aujourd'hui.";
+  if (to > today) return "La deuxième date ne peut pas être après aujourd’hui.";
   if (to > `${Number(yearOf(from)) + 2}${from.slice(4)}`) return 'La période ne peut pas dépasser 2 ans.';
   return null;
 }
@@ -118,7 +114,7 @@ export function comparison({ to, received, previousReceived, previousFrom, previ
   const sign = change > 0 ? '+' : change < 0 ? '−' : '';
   return {
     tone: change > 0 ? 'up' : change < 0 ? 'down' : '',
-    text: `${sign}${Math.abs(change)} % par rapport ${before}`
+    text: `${sign}${Math.abs(change)} % par rapport ${before}`
   };
 }
 
@@ -148,7 +144,7 @@ export function barsOf(daily) {
 export function bestText(bars) {
   const best = bestBar(bars);
   if (!best || bars.length === 1) return null;
-  return `Meilleur ${best.initial ? 'mois' : 'jour'} : ${best.name}, ${money(best.amount)}`;
+  return `Meilleur ${best.initial ? 'mois' : 'jour'} : ${best.name}, ${formatFCFA(best.amount)}`;
 }
 
 /** Bar with the most money received, or null if nothing was received */

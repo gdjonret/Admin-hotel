@@ -1,10 +1,11 @@
 // The team: names of the statuses, lists and search.
+import { GOOD, QUIET, TODAY } from '../../lib/statusColors';
 import { stayText } from '../reservations/bookings';
 
 export const STATUS = {
-  Active: { label: 'En poste', color: '#2d6a4f' },
-  'On Leave': { label: 'En congé', color: '#d9962b' },
-  Terminated: { label: 'Parti', color: '#b3beb8' }
+  Active: { label: 'En poste', color: GOOD },
+  'On Leave': { label: 'En congé', color: TODAY },
+  Terminated: { label: 'Parti', color: QUIET }
 };
 
 export const TEAM = 'Équipe';

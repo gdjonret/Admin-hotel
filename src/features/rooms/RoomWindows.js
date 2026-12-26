@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import http from '../../api/http';
 import FormWindow, { QuestionWindow, Section, showFirstError } from '../../components/forms/FormWindow';
 import { SelectField, TextField } from '../../components/forms/fields';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatRoomType } from '../../lib/formatters';
 import { reasonOf, stayText } from '../reservations/bookings';
 
 /** Without a room, the window adds one. onSave rejects when the server refuses. */
@@ -18,7 +18,7 @@ export function RoomForm({ room, onSave, onClose }) {
   useEffect(() => {
     http.get('/api/admin/room-types')
       .then(({ data }) => setTypes(data))
-      .catch(() => setProblem("Les types de chambres n'ont pas pu être chargés. Fermez cette fenêtre, puis réessayez."));
+      .catch(() => setProblem("Les types de chambres n’ont pas pu être chargés. Fermez cette fenêtre, puis réessayez."));
   }, []);
 
   const save = async () => {
@@ -36,7 +36,7 @@ export function RoomForm({ room, onSave, onClose }) {
     try {
       await onSave({ number: number.trim(), roomTypeId: Number(typeId) });
     } catch (error) {
-      setProblem(reasonOf(error, "La chambre n'a pas pu être enregistrée. Veuillez réessayer."));
+      setProblem(reasonOf(error, "La chambre n’a pas pu être enregistrée. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -59,12 +59,12 @@ export function RoomForm({ room, onSave, onClose }) {
     >
       <Section>
         <div className="fw-stack">
-          <TextField label="Numéro" placeholder="Exemple : 023" maxLength={16} autoComplete="off" value={number} error={errors.number}
+          <TextField label="Numéro" placeholder="Exemple : 023" maxLength={16} autoComplete="off" value={number} error={errors.number}
             onChange={(value) => { setNumber(value); setErrors({ ...errors, number: undefined }); }} />
           <SelectField label="Type de chambre" value={typeId} error={errors.type}
             onChange={(value) => { setTypeId(value); setErrors({ ...errors, type: undefined }); }}
             options={[...(typeId ? [] : [['', 'Choisir']]), ...types.map((type) => [
-              String(type.id), `${type.name.trim()}, ${formatFCFA(type.baseRate)} la nuit`
+              String(type.id), `${formatRoomType(type.name)}, ${formatFCFA(type.baseRate)} la nuit`
             ])]} />
         </div>
       </Section>
@@ -83,14 +83,14 @@ const Coming = ({ list, today }) => (
 export function CloseQuestion({ room, day, today, onConfirm, onCancel }) {
   const list = comingOf(day);
   return (
-    <QuestionWindow title={`Mettre la chambre ${room.number} hors service ?`} confirmText="Mettre hors service"
+    <QuestionWindow title={`Mettre la chambre ${room.number} hors service ?`} confirmText="Mettre hors service"
       onConfirm={onConfirm} onCancel={onCancel}>
-      <p>Elle ne pourra plus être réservée, sur le site et à la réception, jusqu'à ce que vous la remettiez en service.</p>
+      <p>Elle ne pourra plus être réservée, sur le site et à la réception, jusqu’à ce que vous la remettiez en service.</p>
       {list.length > 0 && (
         <>
           <p className="rm-space">{list.length > 1
-            ? 'Des réservations sont déjà prévues dans cette chambre. Il faudra leur choisir une autre chambre :'
-            : 'Une réservation est déjà prévue dans cette chambre. Il faudra lui choisir une autre chambre :'}</p>
+            ? 'Des réservations sont déjà prévues dans cette chambre. Il faudra leur choisir une autre chambre :'
+            : 'Une réservation est déjà prévue dans cette chambre. Il faudra lui choisir une autre chambre :'}</p>
           <Coming list={list} today={today} />
         </>
       )}
@@ -103,16 +103,16 @@ export function DeleteQuestion({ room, day, today, onConfirm, onCancel }) {
   if (list.length > 0) {
     return (
       <FormWindow size="question" title={`La chambre ${room.number} ne peut pas être supprimée`} onClose={onCancel}
-        footer={<button type="button" className="fw-button fw-primary" onClick={onCancel}>J'ai compris</button>}>
+        footer={<button type="button" className="fw-button fw-primary" onClick={onCancel}>J’ai compris</button>}>
         <Section>
-          <p>Elle a encore {list.length > 1 ? 'des réservations' : 'une réservation'}. Choisissez d'abord une autre chambre pour :</p>
+          <p>Elle a encore {list.length > 1 ? 'des réservations' : 'une réservation'}. Choisissez d’abord une autre chambre pour :</p>
           <Coming list={list} today={today} />
         </Section>
       </FormWindow>
     );
   }
   return (
-    <QuestionWindow danger title={`Supprimer la chambre ${room.number} ?`} confirmText="Supprimer" onConfirm={onConfirm} onCancel={onCancel}>
+    <QuestionWindow danger title={`Supprimer la chambre ${room.number} ?`} confirmText="Supprimer" onConfirm={onConfirm} onCancel={onCancel}>
       <p>Elle disparaîtra de la liste et ne pourra plus être réservée. Les anciens séjours restent enregistrés.</p>
     </QuestionWindow>
   );

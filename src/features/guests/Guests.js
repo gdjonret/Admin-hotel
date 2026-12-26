@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MdAdd, MdSearch } from 'react-icons/md';
+import { MdAdd } from 'react-icons/md';
 import '../reservations/bookings.css';
 import './guests.css';
 import { createGuest, deleteGuest, fetchGuests, updateGuest } from '../../api/guests';
+import { NothingFound, SearchField } from '../../components/Search';
+import Tabs from '../../components/Tabs';
 import { QuestionWindow } from '../../components/forms/FormWindow';
+import { useRooms } from '../../context/RoomContext';
 import { useRole } from '../../hooks/useRole';
+import { useTaxCalculation } from '../../hooks/useTaxCalculation';
 import { todayYmdTZ } from '../../lib/dates';
 import { formatCountry, formatFCFA, formatPhone } from '../../lib/formatters';
 import { toast } from '../../utils/toast';
-import { reasonOf } from '../reservations/bookings';
+import { reasonOf, totalOf } from '../reservations/bookings';
 import { useBookings } from '../reservations/components/hooks/useBookings';
 import GuestForm from './GuestForm';
 import GuestPanel from './GuestPanel';
@@ -18,9 +22,9 @@ import { ALL, COMING, GROUPS, HERE, OWING, byGuest, byStanding, inGroup, matches
 const ROWS_SHOWN = 50;
 
 const EMPTY = {
-  [ALL]: "Aucun client pour l'instant. Ils s'ajoutent ici dès que leur réservation est confirmée.",
-  [HERE]: "Aucun client n'est à l'hôtel.",
-  [COMING]: "Aucun client n'est attendu.",
+  [ALL]: "Aucun client pour l’instant. Ils s’ajoutent ici dès que leur réservation est confirmée.",
+  [HERE]: "Aucun client n’est à l’hôtel.",
+  [COMING]: "Aucun client n’est attendu.",
   [OWING]: 'Aucun client ne doit un paiement.'
 };
 
@@ -47,6 +51,8 @@ const useGuests = () => {
 
 export default function Guests() {
   const { isAdmin } = useRole();
+  const { getRoomPrice } = useRooms();
+  const { calculateTaxes } = useTaxCalculation();
   const { guests, status, load } = useGuests();
   const { bookings, status: bookingsStatus, reload } = useBookings();
   const navigate = useNavigate();
@@ -61,10 +67,9 @@ export default function Guests() {
   const lastRow = useRef(null);
 
   const today = todayYmdTZ('Africa/Ndjamena');
-  const all = useMemo(() => {
-    const stays = byGuest(bookings);
-    return guests.map((guest) => ({ guest, standing: standing(guest, stays, today) })).sort(byStanding);
-  }, [guests, bookings, today]);
+  const stays = useMemo(() => byGuest(bookings), [bookings]);
+  const totalFor = (booking) => totalOf(booking, calculateTaxes, getRoomPrice, today);
+  const all = guests.map((guest) => ({ guest, standing: standing(guest, stays, today, totalFor) })).sort(byStanding);
 
   const searching = search.trim() !== '';
   const rows = all.filter((row) => (searching ? matches(row.guest, search) : inGroup(row, group)));
@@ -89,6 +94,12 @@ export default function Guests() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [selectedId, openWindow, closePanel]);
+
+  const lookFor = (text) => {
+    setSearch(text);
+    setSelectedId(null);
+    setShown(ROWS_SHOWN);
+  };
 
   const refresh = () => Promise.all([load(), reload()]);
 
@@ -115,7 +126,7 @@ export default function Guests() {
       toast.success(`${nameOf(guest)} est supprimé.`);
       setSelectedId(null);
     } catch (error) {
-      toast.error(reasonOf(error, "Le client n'a pas pu être supprimé. Veuillez réessayer."));
+      toast.error(reasonOf(error, "Le client n’a pas pu être supprimé. Veuillez réessayer."));
     }
     await refresh();
     setBusy(false);
@@ -136,19 +147,20 @@ export default function Guests() {
     if (failed) {
       return (
         <div className="bk-message" role="alert">
-          <p>Les clients n'ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Les clients n’ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={refresh}>Réessayer</button>
         </div>
       );
     }
     if (!ready) return <p className="bk-message" role="status">Chargement des clients…</p>;
     if (rows.length === 0) {
-      return <p className="bk-message">{searching ? `Aucun client ne correspond à « ${search.trim()} ».` : EMPTY[group]}</p>;
+      if (searching) return <NothingFound onClear={() => lookFor('')}>Aucun client ne correspond à « {search.trim()} ».</NothingFound>;
+      return <p className="bk-message">{EMPTY[group]}</p>;
     }
     return (
       <>
         <div className="bk-row bk-head" aria-hidden="true">
-          <span>Client</span><span>Téléphone</span><span>Aujourd'hui</span><span>Séjours</span><span>Reste à payer</span>
+          <span>Client</span><span>Téléphone</span><span>Aujourd’hui</span><span>Séjours</span><span>Reste à payer</span>
         </div>
         <ul>
           {rows.slice(0, shown).map(({ guest, standing: { label, color, room, stays, due } }) => (
@@ -188,7 +200,7 @@ export default function Guests() {
       </header>
 
       <div className="bk-tools">
-        <nav className="bk-tabs cl-tabs" aria-label="Listes de clients">
+        <Tabs label="Listes de clients">
           {GROUPS.map((name) => {
             const active = !searching && name === group;
             return (
@@ -198,12 +210,8 @@ export default function Guests() {
               </button>
             );
           })}
-        </nav>
-        <label className="bk-search">
-          <MdSearch size={20} aria-hidden="true" />
-          <input type="search" aria-label="Rechercher un client" placeholder="Nom, téléphone, e-mail…" value={search}
-            onChange={(event) => { setSearch(event.target.value); setSelectedId(null); setShown(ROWS_SHOWN); }} />
-        </label>
+        </Tabs>
+        <SearchField label="Rechercher un client" placeholder="Nom, téléphone, e-mail…" value={search} onChange={lookFor} />
       </div>
 
       <section className={`bk-box cl-box${selected && ready ? ' bk-with-panel' : ''}`} aria-label="Liste des clients">
@@ -219,7 +227,7 @@ export default function Guests() {
       {openWindow === 'add' && <GuestForm onSave={save} onClose={() => setOpenWindow(null)} />}
       {openWindow === 'edit' && selected && <GuestForm guest={selected.guest} onSave={save} onClose={() => setOpenWindow(null)} />}
       {openWindow === 'delete' && selected && (
-        <QuestionWindow danger title={`Supprimer ${nameOf(selected.guest)} ?`} confirmText="Supprimer"
+        <QuestionWindow danger title={`Supprimer ${nameOf(selected.guest)} ?`} confirmText="Supprimer"
           onConfirm={remove} onCancel={() => setOpenWindow(null)}>
           <p>Ce client disparaîtra de la liste. Ses anciennes réservations et ses reçus restent enregistrés.</p>
         </QuestionWindow>

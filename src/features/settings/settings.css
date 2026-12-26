@@ -11,9 +11,9 @@
 .ac-role::before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 0.5625rem;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
   border-radius: 50%;
   background: var(--dot);
 }

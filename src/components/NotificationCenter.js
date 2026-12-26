@@ -1,14 +1,17 @@
 // The bell at the top: arrivals, departures, new bookings, payments.
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdNotifications, MdClose } from 'react-icons/md';
 import http from '../api/http';
 import useRefresh from '../hooks/useRefresh';
+import { toast } from '../utils/toast';
 import useMenu from './useMenu';
+
+const TIME_TO_UNDO = 5000;
 
 const NotificationCenter = () => {
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const removing = useRef(new Map()); // hidden, and deleted once it is too late to undo
   const { open, setOpen, ref } = useMenu();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -18,11 +21,7 @@ const NotificationCenter = () => {
     try {
       setLoading(true);
       const response = await http.get('/api/admin/notifications');
-      setNotifications(response.data);
-      
-      // Count unread
-      const unread = response.data.filter(n => !n.isRead).length;
-      setUnreadCount(unread);
+      setNotifications(response.data.filter((item) => !removing.current.has(item.id)));
     } catch (error) {
       console.error('Error fetching notifications:', error);
     } finally {
@@ -31,6 +30,7 @@ const NotificationCenter = () => {
   }, []);
 
   useRefresh(fetchNotifications, 60000);
+  const unreadCount = notifications.filter((item) => !item.isRead).length;
 
   // Mark notification as read
   const markAsRead = async (id) => {
@@ -39,7 +39,6 @@ const NotificationCenter = () => {
       setNotifications(prev =>
         prev.map(n => n.id === id ? { ...n, isRead: true } : n)
       );
-      setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
       console.error('Error marking notification as read:', error);
     }
@@ -57,21 +56,35 @@ const NotificationCenter = () => {
     try {
       await http.put(`/api/admin/notifications/read-all`);
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-      setUnreadCount(0);
     } catch (error) {
       console.error('Error marking all as read:', error);
     }
   };
 
-  // Delete notification
-  const deleteNotification = async (id) => {
-    try {
-      await http.delete(`/api/admin/notifications/${id}`);
-      setNotifications(prev => prev.filter(n => n.id !== id));
-      fetchNotifications(); // Refresh count
-    } catch (error) {
-      console.error('Error deleting notification:', error);
-    }
+  /** Hides the notification at once, and leaves a few seconds to bring it back. */
+  const deleteNotification = (id) => {
+    const timer = setTimeout(async () => {
+      try {
+        await http.delete(`/api/admin/notifications/${id}`);
+      } catch (error) {
+        console.error('Error deleting notification:', error);
+      }
+      removing.current.delete(id);
+      fetchNotifications();
+    }, TIME_TO_UNDO);
+    removing.current.set(id, timer);
+    setNotifications((before) => before.filter((item) => item.id !== id));
+    toast.success(({ closeToast }) => (
+      <span className="toast-undo">
+        Notification supprimée.
+        <button type="button" onClick={() => {
+          clearTimeout(removing.current.get(id));
+          removing.current.delete(id);
+          fetchNotifications();
+          closeToast();
+        }}>Annuler</button>
+      </span>
+    ), { autoClose: TIME_TO_UNDO - 500, pauseOnHover: false, pauseOnFocusLoss: false, closeOnClick: false });
   };
 
   // Format time ago
@@ -80,7 +93,7 @@ const NotificationCenter = () => {
     const now = new Date();
     const seconds = Math.floor((now - date) / 1000);
 
-    if (seconds < 60) return 'À l\'instant';
+    if (seconds < 60) return 'À l’instant';
     if (seconds < 3600) return `Il y a ${Math.floor(seconds / 60)} min`;
     if (seconds < 86400) return `Il y a ${Math.floor(seconds / 3600)} h`;
     if (seconds < 604800) return `Il y a ${Math.floor(seconds / 86400)} j`;
@@ -112,7 +125,7 @@ const NotificationCenter = () => {
                   <span>{timeAgo(createdAt)}</span>
                   <span>{message}</span>
                 </button>
-                <button type="button" className="nv-icon nv-remove" aria-label={`Supprimer : ${title}`} onClick={() => deleteNotification(id)}>
+                <button type="button" className="nv-icon nv-remove" aria-label={`Supprimer : ${title}`} onClick={() => deleteNotification(id)}>
                   <MdClose size={18} />
                 </button>
               </li>

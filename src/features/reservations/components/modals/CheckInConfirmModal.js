@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import http from '../../../../api/http';
 import FormWindow, { Lines, Section, Total, showFirstError } from '../../../../components/forms/FormWindow';
-import { Options, PaymentField, TimeField, timeText } from '../../../../components/forms/fields';
+import { Options, PaymentField, Reminders, TimeField, timeText } from '../../../../components/forms/fields';
 import { useRooms } from '../../../../context/RoomContext';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
 import { DEFAULT_CHECKIN_TIME, nightsBetweenYmd, todayYmdTZ } from '../../../../lib/dates';
@@ -11,7 +11,7 @@ import eventBus, { EVENTS } from '../../../../utils/eventBus';
 import { countNights, nightsPrice, nightsText, reasonOf, stayText, taxLines } from '../../bookings';
 import PaymentQuestion, { settle } from './PaymentQuestion';
 
-const CHECKS = ['Identité du client vérifiée', 'Mode de paiement vérifié', "Règles de l'hôtel expliquées"];
+const TASKS = ["Vérifier la pièce d’identité", 'Vérifier le mode de paiement', "Expliquer les règles de l’hôtel"];
 
 const typeName = (name) => String(name || '').replace(/ room$/i, '').trim().toLowerCase();
 const byNumber = (a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0);
@@ -30,7 +30,6 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
   const [freeIds, setFreeIds] = useState(null);
   const [refusals, setRefusals] = useState(0); // the list is read again after a refused room
   const [upgradePrice, setUpgradePrice] = useState('KEEP_AGREED');
-  const [checked, setChecked] = useState(CHECKS);
   const [payment, setPayment] = useState({ type: 'none', amount: '', method: 'Cash' });
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState('');
@@ -45,7 +44,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       .catch((error) => {
         if (!active) return;
         setFreeIds(new Set());
-        setProblem(reasonOf(error, "Les chambres libres n'ont pas pu être chargées. Fermez cette fenêtre, puis réessayez."));
+        setProblem(reasonOf(error, "Les chambres libres n’ont pas pu être chargées. Fermez cette fenêtre, puis réessayez."));
       });
     return () => { active = false; };
   }, [id, checkInDate, checkOutDate, refusals]);
@@ -94,7 +93,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       setChoosing('');
       setErrors(({ room: fixed, ...others }) => others);
     } catch (error) {
-      setProblem(reasonOf(error, "La chambre n'a pas pu être attribuée. Veuillez réessayer."));
+      setProblem(reasonOf(error, "La chambre n’a pas pu être attribuée. Veuillez réessayer."));
       setChoice('');
       setRefusals((count) => count + 1);
     } finally {
@@ -104,8 +103,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
 
   const review = () => {
     const found = {};
-    if (!time.hours || !time.minutes) found.time = "Entrez l'heure d'arrivée";
-    if (choosing && choice && choice !== room) found.room = `Attribuez d'abord la chambre ${choice}, ou fermez la liste.`;
+    if (!time.hours || !time.minutes) found.time = "Entrez l’heure d’arrivée";
+    if (choosing && choice && choice !== room) found.room = `Attribuez d’abord la chambre ${choice}, ou fermez la liste.`;
     else if (!room) found.room = 'Choisissez une chambre';
     if (bill.problem) found.payment = bill.problem;
     setErrors(found);
@@ -146,7 +145,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       eventBus.emit(EVENTS.GUEST_CHECKED_IN, { reservationId: id });
       onClose();
     } catch (error) {
-      setProblem(reasonOf(error, "L'arrivée n'a pas pu être enregistrée. Veuillez réessayer."));
+      setProblem(reasonOf(error, "L’arrivée n’a pas pu être enregistrée. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -162,7 +161,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
         <Total label="Reste" value={formatFCFA(bill.balance)} />
         {nights !== reservedNights && !keepsAgreedTotal && (
           <p className="fw-note">
-            {nights > reservedNights ? 'Arrivée en avance' : 'Arrivée en retard'} : {countNights(nights)} au lieu de {reservedNights}.
+            {nights > reservedNights ? 'Arrivée en avance' : 'Arrivée en retard'} : {countNights(nights)} au lieu de {reservedNights}.
           </p>
         )}
       </Section>
@@ -181,7 +180,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
     if (list.length === 0) {
       return (
         <p className="fw-muted">
-          {choosing === 'better' ? "Aucune chambre d'un type supérieur n'est libre" : "Aucune chambre de ce type n'est libre"} pour ces dates.
+          {choosing === 'better' ? "Aucune chambre d’un type supérieur n’est libre" : "Aucune chambre de ce type n’est libre"} pour ces dates.
         </p>
       );
     }
@@ -189,8 +188,8 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
       <div className="fw-stack">
         <Options label="Chambres libres" value={choice} onChange={setChoice}
           options={list.map((item) => [
-            String(item.number), String(item.number),
-            choosing === 'better' ? `${formatRoomType(item.type).trim()}, ${formatFCFA(item.price)} / nuit` : formatRoomType(item.type).trim()
+            String(item.number), `Chambre ${item.number}`,
+            choosing === 'better' ? `${formatRoomType(item.type)}, ${formatFCFA(item.price)} la nuit` : formatRoomType(item.type)
           ])} />
         {choice && (
           <button type="button" className="fw-button" onClick={attribute} disabled={assigning}>
@@ -205,7 +204,7 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
     <>
       <FormWindow
         size="large"
-        title="Enregistrer l'arrivée"
+        title="Enregistrer l’arrivée"
         subtitle={[guestName, stayText([checkInDate, checkOutDate], today), nightsText([checkInDate, checkOutDate])].filter(Boolean).join(', ')}
         aside={summary}
         error={problem}
@@ -216,12 +215,12 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
           <>
             <button type="button" className="fw-button" onClick={onClose} disabled={saving || assigning}>Annuler</button>
             <button type="submit" className="fw-button fw-primary" disabled={saving || assigning}>
-              {saving ? 'Enregistrement…' : "Enregistrer l'arrivée"}
+              {saving ? 'Enregistrement…' : "Enregistrer l’arrivée"}
             </button>
           </>
         )}
       >
-        <Section title="Heure d'arrivée">
+        <Section title="Heure d’arrivée">
           <TimeField value={time} error={errors.time} help={`Habituellement à partir de ${DEFAULT_CHECKIN_TIME}`}
             onChange={(next) => { setTime(next); setErrors(({ time: fixed, ...others }) => others); }} />
         </Section>
@@ -230,38 +229,32 @@ export default function CheckInConfirmModal({ reservation, onConfirm, onClose })
           <div className="fw-stack">
             <div className="fw-line">
               <div>
-                {room ? <b>{room}</b> : <b>À choisir</b>}
-                {`, ${formatRoomType(room && assigned ? assigned.type : reservation.roomType).trim()}`}
+                <b>{room ? `Chambre ${room}` : 'À choisir'}</b>
+                {`, ${formatRoomType(room && assigned ? assigned.type : reservation.roomType)}`}
               </div>
               <div className="fw-links">
-                <button type="button" className="fw-link" aria-expanded={choosing === 'same'} onClick={() => openChoice('same')}>
-                  {choosing === 'same' ? 'Fermer la liste' : room ? 'Changer' : 'Choisir'}
-                </button>
-                <button type="button" className="fw-link" aria-expanded={choosing === 'better'} onClick={() => openChoice('better')}>
-                  {choosing === 'better' ? 'Fermer la liste' : 'Surclasser'}
-                </button>
+                {choosing ? (
+                  <button type="button" className="fw-link" onClick={() => openChoice(choosing)}>Fermer la liste</button>
+                ) : (
+                  <>
+                    <button type="button" className="fw-link" onClick={() => openChoice('same')}>{room ? 'Changer' : 'Choisir'}</button>
+                    <button type="button" className="fw-link" onClick={() => openChoice('better')}>Surclasser</button>
+                  </>
+                )}
               </div>
             </div>
             {errors.room && <span className="fw-error" role="alert">{errors.room}</span>}
             {choosing && roomList()}
             {isUpgrade && !choosing && (
               <Options label="Prix de la chambre" value={upgradePrice} onChange={setUpgradePrice} options={[
-                ['KEEP_AGREED', 'Garder le prix convenu', `${formatFCFA(agreedRate)} / nuit`],
-                ['ACTUAL_ROOM', 'Prix de la nouvelle chambre', `${formatFCFA(assigned?.price || agreedRate)} / nuit`]
+                ['KEEP_AGREED', 'Garder le prix convenu', `${formatFCFA(agreedRate)} la nuit`],
+                ['ACTUAL_ROOM', 'Prix de la nouvelle chambre', `${formatFCFA(assigned?.price || agreedRate)} la nuit`]
               ]} />
             )}
           </div>
         </Section>
 
-        <Section title="À vérifier">
-          {CHECKS.map((text) => (
-            <label key={text} className="fw-check">
-              <input type="checkbox" checked={checked.includes(text)}
-                onChange={() => setChecked(checked.includes(text) ? checked.filter((item) => item !== text) : [...checked, text])} />
-              {text}
-            </label>
-          ))}
-        </Section>
+        <Section title="À faire avec le client"><Reminders tasks={TASKS} /></Section>
       </FormWindow>
       {asking && (
         <PaymentQuestion guestName={guestName} method={payment.method} now={bill.now} left={bill.left}

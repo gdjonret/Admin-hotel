@@ -7,15 +7,14 @@ import { MethodField, MoneyField, TextField } from '../../../../components/forms
 import { useRooms } from '../../../../context/RoomContext';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
 import { todayYmdTZ } from '../../../../lib/dates';
-import { formatFCFA, formatPaymentMethod } from '../../../../lib/formatters';
+import { formatFCFA, formatNumber, formatPaymentMethod } from '../../../../lib/formatters';
 import { toast } from '../../../../utils/toast';
-import { momentText, reasonOf, totalOf } from '../../bookings';
+import { countNights, extraNightsOf, momentText, reasonOf, totalOf } from '../../bookings';
 
 // Notes written by the server at arrival and departure
-const NOTES = { 'Check-in payment': "à l'arrivée", 'Check-out payment': 'au départ' };
+const NOTES = { 'Check-in payment': "à l’arrivée", 'Check-out payment': 'au départ' };
 const EMPTY = { amount: '', paymentMethod: 'Cash', notes: '' };
 
-const amountOf = (value) => formatFCFA(value).replace(' FCFA', '');
 
 export default function PaymentHistoryModal({ reservation, onClose, onRefresh }) {
   const { calculateTaxes } = useTaxCalculation();
@@ -38,7 +37,7 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
       setProblem('');
       return true;
     } catch (failure) {
-      setProblem("Les paiements n'ont pas pu être chargés. Fermez cette fenêtre, puis réessayez.");
+      setProblem("Les paiements n’ont pas pu être chargés. Fermez cette fenêtre, puis réessayez.");
       return false;
     }
   }, [id]);
@@ -50,6 +49,7 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
   const left = total - paid;
   const most = left + Number(editing?.amount || 0); // a corrected payment frees its former amount
   const today = todayYmdTZ('Africa/Ndjamena');
+  const extra = extraNightsOf(booking, today); // the server only takes them at the departure
 
   const closeForm = () => {
     setEditing(null);
@@ -83,17 +83,17 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
       return;
     }
     if (editing) {
-      send(() => updatePayment(id, editing.id, form), 'Le paiement est modifié.', "Le paiement n'a pas pu être modifié. Veuillez réessayer.");
+      send(() => updatePayment(id, editing.id, form), 'Le paiement est modifié.', "Le paiement n’a pas pu être modifié. Veuillez réessayer.");
     } else {
       send(() => recordPayment(id, form), `Le paiement de ${formatFCFA(form.amount)} est enregistré.`,
-        "Le paiement n'a pas pu être enregistré. Veuillez réessayer.");
+        "Le paiement n’a pas pu être enregistré. Veuillez réessayer.");
     }
   };
 
   const remove = () => {
     const payment = deleting;
     setDeleting(null);
-    send(() => deletePayment(id, payment.id), 'Le paiement est supprimé.', "Le paiement n'a pas pu être supprimé. Veuillez réessayer.");
+    send(() => deletePayment(id, payment.id), 'Le paiement est supprimé.', "Le paiement n’a pas pu être supprimé. Veuillez réessayer.");
   };
 
   const edit = (payment) => {
@@ -120,10 +120,15 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
           <>
             <Section>
               <div className="fw-three">
-                <div><span className="fw-muted">Total</span><b>{amountOf(total)}</b></div>
-                <div><span className="fw-muted">Payé</span><b>{amountOf(paid)}</b></div>
-                <div><span className="fw-muted">Reste (FCFA)</span><b>{amountOf(left)}</b></div>
+                <div><span className="fw-muted">Total</span><b>{formatNumber(total)} <small>FCFA</small></b></div>
+                <div><span className="fw-muted">Payé</span><b>{formatNumber(paid)} <small>FCFA</small></b></div>
+                <div><span className="fw-muted">Reste</span><b>{formatNumber(left)} <small>FCFA</small></b></div>
               </div>
+              {extra > 0 && (
+                <p className="fw-note">
+                  Départ en retard : {countNights(extra)} de plus, {formatFCFA(totalOf(booking, calculateTaxes, getRoomPrice, today) - total)} à payer au départ.
+                </p>
+              )}
             </Section>
             {(editing || left > 0) && (
               <Section title={editing ? `Corriger le paiement de ${formatFCFA(editing.amount)}` : 'Nouveau paiement'}>
@@ -134,7 +139,7 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
                     <MethodField value={form.paymentMethod} onChange={(paymentMethod) => setForm({ ...form, paymentMethod })} />
                   </div>
                   {!NOTES[form.notes] && (
-                    <TextField label="Note (facultatif)" value={form.notes} onChange={(notes) => setForm({ ...form, notes })} />
+                    <TextField label="Note" optional value={form.notes} onChange={(notes) => setForm({ ...form, notes })} />
                   )}
                   <button type="submit" className="fw-button fw-primary" disabled={saving}>
                     {saving ? 'Enregistrement…' : editing ? 'Enregistrer la correction' : 'Enregistrer le paiement'}
@@ -165,7 +170,7 @@ export default function PaymentHistoryModal({ reservation, onClose, onRefresh })
         )}
       </FormWindow>
       {deleting && (
-        <QuestionWindow danger title="Supprimer ce paiement ?" subtitle={`${formatFCFA(deleting.amount)}, ${describe(deleting)}`}
+        <QuestionWindow danger title="Supprimer ce paiement ?" subtitle={`${formatFCFA(deleting.amount)}, ${describe(deleting)}`}
           confirmText="Supprimer le paiement" cancelText="Garder" onConfirm={remove} onCancel={() => setDeleting(null)}>
           <p>Le reste à payer deviendra {formatFCFA(left + Number(deleting.amount))}.</p>
         </QuestionWindow>

@@ -52,7 +52,7 @@ export default function GuestForm({ guest, onSave, onClose }) {
       if (form.country === formatCountry(guest?.country)) values.country = guest?.country || null;
       await onSave(values);
     } catch (error) {
-      setProblem(reasonOf(error, "Le client n'a pas pu être enregistré. Veuillez réessayer."));
+      setProblem(reasonOf(error, "Le client n’a pas pu être enregistré. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -85,8 +85,8 @@ export default function GuestForm({ guest, onSave, onClose }) {
       </Section>
       <Section title="Adresse">
         <div className="fw-grid">
-          <TextField label="Ville" maxLength={100} autoComplete="off" {...field('city')} />
-          <TextField label="Pays" maxLength={100} autoComplete="off" {...field('country')} />
+          <TextField label="Ville" optional maxLength={100} autoComplete="off" {...field('city')} />
+          <TextField label="Pays" optional maxLength={100} autoComplete="off" {...field('country')} />
         </div>
       </Section>
     </FormWindow>

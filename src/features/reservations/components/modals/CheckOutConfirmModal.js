@@ -2,14 +2,16 @@
 import React, { useMemo, useState } from 'react';
 import { MdAdd, MdDeleteOutline } from 'react-icons/md';
 import FormWindow, { Lines, Section, Total, showFirstError } from '../../../../components/forms/FormWindow';
-import { MoneyField, MoneyInput, Options, PaymentField, TextField, TimeField, timeText } from '../../../../components/forms/fields';
+import { MoneyField, MoneyInput, Options, PaymentField, Reminders, TextField, TimeField, timeText } from '../../../../components/forms/fields';
 import { useRole } from '../../../../hooks/useRole';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
 import { DEFAULT_CHECKOUT_TIME, nightsBetweenYmd, todayYmdTZ } from '../../../../lib/dates';
 import { formatFCFA } from '../../../../lib/formatters';
 import eventBus, { EVENTS } from '../../../../utils/eventBus';
-import { chargeName, chargesOf, countNights, nightsPrice, reasonOf, stayText, taxLines } from '../../bookings';
+import { chargeName, chargesOf, countNights, lateText, nightsPrice, reasonOf, stayText, taxLines } from '../../bookings';
 import PaymentQuestion, { settle } from './PaymentQuestion';
+
+const TASKS = ['Inspecter la chambre', 'Récupérer les clés', 'Vérifier les frais'];
 
 export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }) {
   const { calculateTaxes } = useTaxCalculation();
@@ -55,7 +57,7 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
 
   const review = () => {
     const found = {};
-    if (!time.hours || !time.minutes) found.time = "Entrez l'heure de départ";
+    if (!time.hours || !time.minutes) found.time = "Entrez l’heure de départ";
     if (charges.some((charge) => Number(charge.amount) > 0 && !charge.label.trim())) found.charges = 'Écrivez à quoi correspond ce montant';
     if (Number(discount) > rate * nights + extras) found.discount = 'La réduction dépasse le total';
     if (bill.problem) found.payment = bill.problem;
@@ -66,7 +68,7 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
       return;
     }
     if (paid > total) {
-      setProblem(`Le client a déjà payé ${formatFCFA(paid)}, plus que ce total. Un administrateur doit d'abord corriger le paiement.`);
+      setProblem(`Le client a déjà payé ${formatFCFA(paid)}, plus que ce total. Un administrateur doit d’abord corriger le paiement.`);
       return;
     }
     if (bill.balance > 0) setAsking(true);
@@ -95,7 +97,7 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
       eventBus.emit(EVENTS.GUEST_UPDATED);
       onClose();
     } catch (error) {
-      setProblem(reasonOf(error, "Le départ n'a pas pu être enregistré. Veuillez réessayer."));
+      setProblem(reasonOf(error, "Le départ n’a pas pu être enregistré. Veuillez réessayer."));
       setSaving(false);
     }
   };
@@ -129,7 +131,6 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
         title="Enregistrer le départ"
         subtitle={[guestName, roomNumber && `chambre ${roomNumber}`, stayText([arrival, checkOutDate], today)].filter(Boolean).join(', ')}
         aside={summary}
-        note="Chambre inspectée, clés rendues, frais vérifiés."
         error={problem}
         busy={saving}
         onClose={onClose}
@@ -157,10 +158,12 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
           </Section>
         )}
         {late && (
-          <Section title={`Départ ${countNights(nightsBetweenYmd(checkOutDate, today))} plus tard`}>
-            <p>Le séjour réel est facturé : {countNights(actualNights)} au lieu de {reservedNights}.</p>
+          <Section>
+            <p className="fw-note">{lateText(checkOutDate, today)}</p>
           </Section>
         )}
+
+        <Section title="À faire avant le départ"><Reminders tasks={TASKS} /></Section>
 
         <Section title="Frais supplémentaires" action={(
           <button type="button" className="fw-link" onClick={() => setCharges([...charges, { label: '', amount: '', added: true }])}>
@@ -194,10 +197,10 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
           <div className="fw-stack">
             <div className="fw-grid">
               {isAdmin && (
-                <MoneyField label="Réduction (FCFA)" placeholder="0" value={discount} error={errors.discount}
+                <MoneyField label="Réduction (FCFA)" optional placeholder="0" value={discount} error={errors.discount}
                   onChange={(value) => { setDiscount(value); fixed('discount'); }} />
               )}
-              <MoneyField label="Départ tardif (FCFA)" placeholder="0" value={lateFee} onChange={setLateFee} />
+              <MoneyField label="Départ tardif (FCFA)" optional placeholder="0" value={lateFee} onChange={setLateFee} />
             </div>
             {notes === null ? (
               <div>
@@ -206,7 +209,7 @@ export default function CheckOutConfirmModal({ reservation, onConfirm, onClose }
                 </button>
               </div>
             ) : (
-              <TextField label="Note interne" maxLength={2000} help="Pour l'équipe seulement. Elle se lit dans les détails de la réservation, pas sur le reçu." multiline autoFocus value={notes} onChange={setNotes} />
+              <TextField label="Note interne" maxLength={2000} help="Pour l’équipe seulement. Elle se lit dans les détails de la réservation, pas sur le reçu." multiline autoFocus value={notes} onChange={setNotes} />
             )}
           </div>
         </Section>

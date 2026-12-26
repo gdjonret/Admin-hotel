@@ -26,7 +26,7 @@ export default function AssignRoomModal({ reservation, onClose, onAssign }) {
       .catch(() => {
         if (!active) return;
         setFreeIds(new Set());
-        setProblem("Les chambres libres n'ont pas pu être chargées. Fermez cette fenêtre, puis réessayez.");
+        setProblem("Les chambres libres n’ont pas pu être chargées. Fermez cette fenêtre, puis réessayez.");
       });
     return () => { active = false; };
   }, [id, checkInDate, checkOutDate]);
@@ -48,14 +48,14 @@ export default function AssignRoomModal({ reservation, onClose, onAssign }) {
 
   const content = () => {
     if (!freeIds) return <p className="fw-muted" role="status">Recherche des chambres libres…</p>;
-    if (free.length === 0) return !problem && <p>Aucune {roomNumber ? 'autre ' : ''}chambre {formatRoomType(roomType).trim()} n'est libre pour ces dates.</p>;
+    if (free.length === 0) return !problem && <p>Aucune {roomNumber ? 'autre ' : ''}chambre du même type ({formatRoomType(roomType)}) n’est libre pour ces dates.</p>;
     return (
       <div className="fw-stack">
         <p className="fw-muted">
-          Chambres {formatRoomType(roomType).trim()} libres pour ces dates, {formatFCFA(reservation.pricePerNight || free[0].price)} par nuit
+          Chambres libres du même type ({formatRoomType(roomType)}), {formatFCFA(reservation.pricePerNight || free[0].price)} la nuit
         </p>
         <Options label="Chambres libres" value={choice} onChange={setChoice} options={free.map((room) => [
-          String(room.number), String(room.number),
+          String(room.number), `Chambre ${room.number}`,
           room.capacity ? `${room.capacity} personne${room.capacity > 1 ? 's' : ''}` : ''
         ])} />
       </div>

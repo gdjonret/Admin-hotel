@@ -1,14 +1,13 @@
 // Where each client stands today, from their bookings.
 import { formatCountry } from '../../lib/formatters';
+import { QUIET } from '../../lib/statusColors';
 import { statusOf, stayOf, stayText } from '../reservations/bookings';
 
 export const ALL = 'Tous';
-export const HERE = "À l'hôtel";
+export const HERE = "À l’hôtel";
 export const COMING = 'À venir';
 export const OWING = 'Solde à payer';
 export const GROUPS = [ALL, HERE, COMING, OWING];
-
-const GREY = '#b3beb8';
 
 const key = (email) => String(email || '').trim().toLowerCase();
 const dayText = (day, today) => stayText([day, day], today);
@@ -25,8 +24,8 @@ export const byGuest = (bookings) => bookings.reduce((all, booking) => {
 }, new Map());
 
 /** Only a stay that has begun is owed. */
-const owed = (booking) => (['CHECKED_IN', 'CHECKED_OUT'].includes(booking.status)
-  ? Math.max(0, Number(booking.totalPrice || 0) - Number(booking.amountPaid || 0)) : 0);
+const owed = (booking, totalFor) => (['CHECKED_IN', 'CHECKED_OUT'].includes(booking.status)
+  ? Math.max(0, totalFor(booking) - Number(booking.amountPaid || 0)) : 0);
 
 const arrivalText = (booking, today) => {
   const { label } = statusOf(booking, today);
@@ -35,12 +34,12 @@ const arrivalText = (booking, today) => {
 };
 
 /** rank and day put the clients in the hotel first, then the next arrivals, then the latest stays. */
-export const standing = (guest, bookingsByGuest, today) => {
+export const standing = (guest, bookingsByGuest, today, totalFor = (booking) => Number(booking.totalPrice || 0)) => {
   const mine = [...(bookingsByGuest.get(key(guest.email)) || [])].sort((a, b) => compare(b.checkInDate, a.checkInDate));
   const done = mine.filter((booking) => booking.status === 'CHECKED_OUT');
   const inside = mine.find((booking) => booking.status === 'CHECKED_IN');
   const next = mine.filter((booking) => ['CONFIRMED', 'PENDING'].includes(booking.status)).pop();
-  const shared = { bookings: mine, stays: done.length, due: mine.reduce((sum, booking) => sum + owed(booking), 0), isActive: Boolean(inside || next) };
+  const shared = { bookings: mine, stays: done.length, due: mine.reduce((sum, booking) => sum + owed(booking, totalFor), 0), isActive: Boolean(inside || next) };
 
   if (inside) {
     const { label, color } = statusOf(inside, today);
@@ -51,8 +50,8 @@ export const standing = (guest, bookingsByGuest, today) => {
   }
   const last = done.map((booking) => stayOf(booking)[1]).sort().pop() || guest.lastStayDate;
   return last
-    ? { ...shared, group: null, label: `Dernier séjour le ${dayText(last, today)}`, color: GREY, rank: 2, day: last }
-    : { ...shared, group: null, label: "N'a pas encore séjourné", color: GREY, rank: 3, day: '' };
+    ? { ...shared, group: null, label: `Dernier séjour le ${dayText(last, today)}`, color: QUIET, rank: 2, day: last }
+    : { ...shared, group: null, label: "N’a pas encore séjourné", color: QUIET, rank: 3, day: '' };
 };
 
 export const byStanding = (a, b) => a.standing.rank - b.standing.rank

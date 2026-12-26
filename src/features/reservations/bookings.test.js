@@ -1,4 +1,4 @@
-import { canRestore, chargesOf, matches, nightsText, rowsFor, statusOf, stayText, tabFromLink, tabOf, totalOf } from './bookings';
+import { canRestore, extraNightsOf, invoiceOf, lateText, chargesOf, matches, nightsText, rowsFor, statusOf, stayText, tabFromLink, tabOf, totalOf } from './bookings';
 
 const today = '2026-12-25';
 const booking = (id, status, checkInDate, checkOutDate, more = {}) => ({ id, status, checkInDate, checkOutDate, guestName: `Client ${id}`, ...more });
@@ -57,4 +57,16 @@ test('an absent guest can be restored for 24 hours only', () => {
   const absent = (cancelledAt) => canRestore({ status: 'NO_SHOW', cancelledAt }, now);
   expect(absent('2026-12-24T12:30:00Z')).toBe(true);
   expect(absent('2026-12-24T11:30:00Z')).toBe(false);
+});
+
+test('a guest late to leave owes the nights really spent, as in the departure window', () => {
+  const taxes = (rate, nights, extras) => ({ taxes: [], grandTotal: rate * nights + extras });
+  const late = { ...booking(1, 'CHECKED_IN', '2026-12-20', '2026-12-24'), pricePerNight: 20000, totalPrice: 85000,
+    chargesJson: '[{"label":"Dîner","amount":5000}]' };
+  expect(extraNightsOf(late, today)).toBe(1);
+  expect(totalOf(late, taxes, () => 0)).toBe(85000);
+  expect(totalOf(late, taxes, () => 0, today)).toBe(105000);
+  expect(invoiceOf(late, taxes, () => 0, today).rows).toHaveLength(2);
+  expect(lateText('2026-12-24', today)).toBe('Prévu le 24 décembre. 1 nuit de plus est comptée.');
+  expect(totalOf({ ...late, checkOutDate: today }, taxes, () => 0, today)).toBe(85000);
 });

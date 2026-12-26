@@ -33,7 +33,7 @@ function AppLayout() {
       <Navbar />
       <Sidebar />
       <main className="main-content" id="contenu" tabIndex={-1}>{routes}</main>
-      <ToastContainer position="top-center" autoClose={3000} newestOnTop closeOnClick pauseOnFocusLoss pauseOnHover theme="light" />
+      <ToastContainer position="top-center" newestOnTop hideProgressBar closeOnClick pauseOnFocusLoss pauseOnHover theme="light" />
     </div>
   );
 }

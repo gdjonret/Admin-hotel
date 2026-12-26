@@ -23,7 +23,7 @@ const row = (name) => screen.getByRole('button', { name: new RegExp(`^${name}`) 
 
 test('people cannot block themselves or change their own role', () => {
   fireEvent.click(row('Awa'));
-  expect(screen.queryByText("Bloquer l'accès")).toBeNull();
+  expect(screen.queryByText("Bloquer l’accès")).toBeNull();
   fireEvent.click(screen.getByText('Modifier'));
   expect(screen.queryByRole('button', { name: 'Réceptionniste' })).toBeNull();
 });
@@ -40,9 +40,9 @@ test('changing my own name also changes it at the top', async () => {
 test('blocking asks first, and a refusal is shown', async () => {
   api.changeAccess.mockRejectedValue(new Error('réseau'));
   fireEvent.click(row('Mariam'));
-  fireEvent.click(screen.getByText("Bloquer l'accès"));
+  fireEvent.click(screen.getByText("Bloquer l’accès"));
   expect(api.changeAccess).not.toHaveBeenCalled();
-  await act(async () => { fireEvent.click(within(screen.getByRole('alertdialog')).getByText("Bloquer l'accès")); });
+  await act(async () => { fireEvent.click(within(screen.getByRole('alertdialog')).getByText("Bloquer l’accès")); });
   expect(api.changeAccess).toHaveBeenCalledWith(2, false);
   expect(toast.error).toHaveBeenCalled();
 });
@@ -59,7 +59,7 @@ test('two different passwords are not sent', async () => {
 
 test('the last sign-in is written in words', () => {
   const now = new Date('2026-12-25T12:00:00Z');
-  expect(lastLoginText('2026-12-25T07:05:00Z', now)).toBe("Aujourd'hui à 08:05");
+  expect(lastLoginText('2026-12-25T07:05:00Z', now)).toBe("Aujourd’hui à 08:05");
   expect(lastLoginText('2026-12-24T07:05:00Z', now)).toBe('Hier à 08:05');
   expect(lastLoginText('2026-11-03T07:05:00Z', now)).toBe('3 novembre');
   expect(lastLoginText(null)).toBe('Jamais');

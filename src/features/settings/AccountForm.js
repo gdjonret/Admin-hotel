@@ -51,7 +51,7 @@ export default function AccountForm({ account, isMe, onSave, onClose }) {
     role: account?.role || 'RECEPTIONIST',
     password: ''
   }, (values) => ({ ...checkAccount(values), ...(!account && checkPassword(values.password)) }), onSave,
-  "Le compte n'a pas pu être enregistré. Veuillez réessayer.");
+  "Le compte n’a pas pu être enregistré. Veuillez réessayer.");
 
   return (
     <FormWindow
@@ -67,7 +67,7 @@ export default function AccountForm({ account, isMe, onSave, onClose }) {
         <div className="fw-grid fw-contact">
           <TextField label="Prénom" maxLength={50} autoComplete="off" {...field('firstName')} />
           <TextField label="Nom" maxLength={50} autoComplete="off" {...field('lastName')} />
-          <TextField label="Nom d'utilisateur" help="Pour se connecter" maxLength={50} autoComplete="off" autoCapitalize="none" {...field('username')} />
+          <TextField label="Nom d’utilisateur" help="Pour se connecter" maxLength={50} autoComplete="off" autoCapitalize="none" {...field('username')} />
           <TextField label="E-mail" type="email" maxLength={100} autoComplete="off" {...field('email')} />
           {!account && (
             <TextField label="Mot de passe" type="password" help="Au moins 8 caractères" maxLength={72} autoComplete="new-password" {...field('password')} />
@@ -94,7 +94,7 @@ export function PasswordWindow({ account, onSave, onClose }) {
   const { save, saving, problem, field } = useForm({ password: '', again: '' }, ({ password, again }) => {
     const short = checkPassword(password);
     return short.password || password === again ? short : { again: 'Les deux mots de passe sont différents' };
-  }, ({ password }) => onSave(password), "Le mot de passe n'a pas pu être changé. Veuillez réessayer.");
+  }, ({ password }) => onSave(password), "Le mot de passe n’a pas pu être changé. Veuillez réessayer.");
 
   return (
     <FormWindow

@@ -13,7 +13,7 @@ test('only a stay that has begun is owed', () => {
 });
 
 test('a client who never came has no stay, and an old visit is kept', () => {
-  expect(of(guest(1, 'a@example.test', { visits: 1 }))).toMatchObject({ stays: 0, label: "N'a pas encore séjourné", isActive: false });
+  expect(of(guest(1, 'a@example.test', { visits: 1 }))).toMatchObject({ stays: 0, label: "N’a pas encore séjourné", isActive: false });
   expect(of(guest(1, 'a@example.test', { lastStayDate: '2025-03-01' })).label).toBe('Dernier séjour le 1er mars 2025');
 });
 

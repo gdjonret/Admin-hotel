@@ -16,7 +16,7 @@ export default function ViewReservationModal({ reservation, onClose, action }) {
   const today = todayYmdTZ('Africa/Ndjamena');
   const { status, roomNumber, kids, adults } = reservation;
   const closed = ['CANCELLED', 'NO_SHOW'].includes(status);
-  const { rows, total, paid, left } = invoiceOf(reservation, calculateTaxes, getRoomPrice);
+  const { rows, total, paid, left } = invoiceOf(reservation, calculateTaxes, getRoomPrice, today);
   const [arrival, departure] = stayOf(reservation);
   const dayText = (ymd) => (ymd ? parseYmd(ymd).toLocaleDateString('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long', ...(ymd.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' })
@@ -38,7 +38,7 @@ export default function ViewReservationModal({ reservation, onClose, action }) {
       {closed && (
         <Section>
           <p>{reservation.cancellationReason || (status === 'NO_SHOW'
-            ? "L'arrivée n'a pas été enregistrée dans les 24 heures suivant midi, le jour prévu."
+            ? "L’arrivée n’a pas été enregistrée dans les 24 heures suivant midi, le jour prévu."
             : 'Cette réservation a été annulée.')}</p>
         </Section>
       )}
@@ -56,14 +56,14 @@ export default function ViewReservationModal({ reservation, onClose, action }) {
         <Lines rows={[
           ['Arrivée', dayText(arrival) + (reservation.checkedInAt ? hour(reservation.checkInTime) : '')],
           ['Départ', dayText(departure) + (reservation.checkedOutAt ? hour(reservation.checkOutTime) : '')],
-          ['Chambre', [roomNumber || (closed ? '' : 'à choisir'), formatRoomType(reservation.roomType).trim()].filter(Boolean).join(', ')]
+          ['Chambre', [roomNumber || (closed ? '' : 'À choisir'), formatRoomType(reservation.roomType)].filter(Boolean).join(', ')]
         ]} />
       </Section>
       {reservation.specialRequests && <Section title="Demande spéciale"><p className="fw-text">{reservation.specialRequests}</p></Section>}
       {reservation.internalNotes && <Section title="Note interne"><p className="fw-text">{reservation.internalNotes}</p></Section>}
       <Section title="Facture">
         {closed ? (
-          <Lines rows={[['Total prévu', formatFCFA(total)], paid > 0 && ['Payé', formatFCFA(paid)], ['À payer', 'Rien, le séjour n\'a pas eu lieu']]} />
+          <Lines rows={[['Total prévu', formatFCFA(total)], paid > 0 && ['Payé', formatFCFA(paid)], ['À payer', 'Rien, le séjour n’a pas eu lieu']]} />
         ) : (
           <>
             <Lines rows={[...rows, ['Total', formatFCFA(total)], ['Payé', formatFCFA(paid)],

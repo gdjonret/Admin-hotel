@@ -23,7 +23,7 @@ export const settle = (payment, { total, paid }) => {
 export default function PaymentQuestion({ guestName, method, now, left, onConfirm, onCancel }) {
   return (
     <QuestionWindow
-      title={now > 0 ? 'Confirmer le paiement ?' : 'Continuer sans paiement ?'}
+      title={now > 0 ? 'Confirmer le paiement ?' : 'Continuer sans paiement ?'}
       subtitle={guestName}
       confirmText={now > 0 ? 'Confirmer' : 'Continuer sans paiement'}
       cancelText="Retour"

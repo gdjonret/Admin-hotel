@@ -34,7 +34,8 @@
 .screen-message h1 {
   margin: 0 0 0.5rem;
   color: var(--ink);
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -70,5 +71,9 @@
   .page-loading,
   .screen-message {
     padding: 1.25rem 1rem;
+  }
+
+  .screen-message h1 {
+    font-size: 1.5rem;
   }
 }

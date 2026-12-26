@@ -35,7 +35,7 @@ export default class ErrorScreen extends React.Component {
     if (!error) return this.props.children;
     return (
       <div className="screen-message" role="alert">
-        <h1>Cette page n'a pas pu s'afficher</h1>
+        <h1>Cette page n’a pas pu s’afficher</h1>
         <p>
           {isMissingFile(error)
             ? 'Une nouvelle version du site est peut-être disponible, ou la connexion Internet est coupée.'

@@ -31,6 +31,6 @@ const TITLES = Object.fromEntries([
 ].map((page) => [page.to, page.shortLabel || page.label]));
 
 /** The name of a page, for the tab of the browser. */
-export const titleOf = (path) => TITLES[path] || 'Administration';
+export const titleOf = (path) => TITLES[path] || 'Page introuvable';
 
 export const countText = (count) => (count > 99 ? '99+' : count);

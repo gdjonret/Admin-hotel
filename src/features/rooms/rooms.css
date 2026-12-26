@@ -56,12 +56,6 @@
   line-height: 1.6;
 }
 
-@media (max-width: 768px) {
-  .rm-tabs {
-    overflow-x: auto;
-  }
-}
-
 @container (max-width: 860px) {
   .bk-page .rm-box .bk-row {
     grid-template-columns: minmax(0, 1fr) auto;

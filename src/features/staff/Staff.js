@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MdAdd, MdSearch } from 'react-icons/md';
+import { MdAdd } from 'react-icons/md';
 import '../reservations/bookings.css';
 import './staff.css';
 import { createStaff, deleteStaff, fetchStaff, updateStaff } from '../../api/staff';
+import { NothingFound, SearchField } from '../../components/Search';
+import Tabs from '../../components/Tabs';
 import { QuestionWindow } from '../../components/forms/FormWindow';
 import { formatPhone } from '../../lib/formatters';
 import { toast } from '../../utils/toast';
@@ -12,8 +14,8 @@ import StaffPanel from './StaffPanel';
 import { GONE, TEAM, byName, listOf, matches, nameOf, statusOf } from './staffList';
 
 const EMPTY = {
-  [TEAM]: "Personne dans l'équipe pour l'instant.",
-  [GONE]: "Personne n'a quitté l'hôtel."
+  [TEAM]: "Personne dans l’équipe pour l’instant.",
+  [GONE]: "Personne n’a quitté l’hôtel."
 };
 
 export default function Staff() {
@@ -66,7 +68,7 @@ export default function Staff() {
   const save = async (values) => {
     const person = openWindow === 'edit' ? selected : null;
     const saved = await (person ? updateStaff(person.id, values) : createStaff(values));
-    toast.success(person ? `La fiche de ${nameOf(saved)} est modifiée.` : `${nameOf(saved)} est dans l'équipe.`);
+    toast.success(person ? `La fiche de ${nameOf(saved)} est modifiée.` : `${nameOf(saved)} est dans l’équipe.`);
     setOpenWindow(null);
     await load();
     // Stay with the person, who may have changed list
@@ -83,24 +85,30 @@ export default function Staff() {
       toast.success(`La fiche de ${nameOf(selected)} est supprimée.`);
       setSelectedId(null);
     } catch (error) {
-      toast.error(reasonOf(error, "La fiche n'a pas pu être supprimée. Veuillez réessayer."));
+      toast.error(reasonOf(error, "La fiche n’a pas pu être supprimée. Veuillez réessayer."));
     }
     await load();
     setBusy(false);
+  };
+
+  const lookFor = (text) => {
+    setSearch(text);
+    setSelectedId(null);
   };
 
   const list = () => {
     if (status === 'error' && people.length === 0) {
       return (
         <div className="bk-message" role="alert">
-          <p>Le personnel n'a pas pu être chargé. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Le personnel n’a pas pu être chargé. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={load}>Réessayer</button>
         </div>
       );
     }
     if (status === 'loading') return <p className="bk-message" role="status">Chargement du personnel…</p>;
     if (rows.length === 0) {
-      return <p className="bk-message">{searching ? `Personne ne correspond à « ${search.trim()} ».` : EMPTY[tab]}</p>;
+      if (searching) return <NothingFound onClear={() => lookFor('')}>Personne ne correspond à « {search.trim()} ».</NothingFound>;
+      return <p className="bk-message">{EMPTY[tab]}</p>;
     }
     return (
       <>
@@ -138,7 +146,7 @@ export default function Staff() {
       <header className="bk-header">
         <div>
           <h1>Personnel</h1>
-          {status === 'ready' && <p>{team} personne{team > 1 ? 's' : ''} dans l'équipe</p>}
+          {status === 'ready' && <p>{team} personne{team > 1 ? 's' : ''} dans l’équipe</p>}
         </div>
         <button type="button" className="bk-new" onClick={() => setOpenWindow('add')}>
           <MdAdd size={20} aria-hidden="true" /> Ajouter un employé
@@ -146,7 +154,7 @@ export default function Staff() {
       </header>
 
       <div className="bk-tools">
-        <nav className="bk-tabs" aria-label="Listes du personnel">
+        <Tabs label="Listes du personnel">
           {[TEAM, GONE].map((name) => {
             const active = !searching && name === tab;
             return (
@@ -156,12 +164,8 @@ export default function Staff() {
               </button>
             );
           })}
-        </nav>
-        <label className="bk-search">
-          <MdSearch size={20} aria-hidden="true" />
-          <input type="search" aria-label="Rechercher un employé" placeholder="Nom, poste, téléphone…" value={search}
-            onChange={(event) => { setSearch(event.target.value); setSelectedId(null); }} />
-        </label>
+        </Tabs>
+        <SearchField label="Rechercher un employé" placeholder="Nom, poste, téléphone…" value={search} onChange={lookFor} />
       </div>
 
       <section className={`bk-box st-box${selected ? ' bk-with-panel' : ''}`} aria-label="Liste du personnel">
@@ -177,11 +181,11 @@ export default function Staff() {
         <StaffForm person={selected} positions={positions} onSave={save} onClose={() => setOpenWindow(null)} />
       )}
       {openWindow === 'delete' && selected && (
-        <QuestionWindow danger title={`Supprimer ${nameOf(selected)} ?`} confirmText="Supprimer"
+        <QuestionWindow danger title={`Supprimer ${nameOf(selected)} ?`} confirmText="Supprimer"
           onConfirm={remove} onCancel={() => setOpenWindow(null)}>
           <p>
             Sa fiche sera supprimée définitivement.
-            {listOf(selected) === TEAM && " Si cette personne a quitté l'hôtel, choisissez plutôt « Parti » dans Modifier : sa fiche sera gardée."}
+            {listOf(selected) === TEAM && " Si cette personne a quitté l’hôtel, choisissez plutôt « Parti » dans Modifier : sa fiche sera gardée."}
           </p>
         </QuestionWindow>
       )}

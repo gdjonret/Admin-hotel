@@ -4,9 +4,11 @@ import { MdAdd } from 'react-icons/md';
 import '../reservations/bookings.css';
 import './rooms.css';
 import * as api from '../../api/rooms';
+import Tabs from '../../components/Tabs';
 import { useRooms } from '../../context/RoomContext';
 import { useRole } from '../../hooks/useRole';
 import { todayYmdTZ } from '../../lib/dates';
+import { formatRoomType } from '../../lib/formatters';
 import { toast } from '../../utils/toast';
 import { reasonOf } from '../reservations/bookings';
 import { useBookings } from '../reservations/components/hooks/useBookings';
@@ -16,10 +18,10 @@ import { ALL, CLOSED, EXPECTED, FREE, GROUPS, OCCUPIED, guestText, nextText, roo
 
 const EMPTY = {
   [ALL]: 'Aucune chambre. Ajoutez la première.',
-  [FREE]: "Aucune chambre n'est libre aujourd'hui.",
-  [OCCUPIED]: "Aucune chambre n'est occupée.",
-  [EXPECTED]: "Aucune arrivée n'est attendue aujourd'hui dans une chambre déjà choisie.",
-  [CLOSED]: "Aucune chambre n'est hors service."
+  [FREE]: "Aucune chambre n’est libre aujourd’hui.",
+  [OCCUPIED]: "Aucune chambre n’est occupée.",
+  [EXPECTED]: "Aucune arrivée n’est attendue aujourd’hui dans une chambre déjà choisie.",
+  [CLOSED]: "Aucune chambre n’est hors service."
 };
 
 export default function Rooms() {
@@ -92,12 +94,12 @@ export default function Rooms() {
   const setInService = (room, inService) => run(
     () => api.setRoomInService(room.id, inService),
     `La chambre ${room.number} est ${inService ? 'de nouveau en service' : 'hors service'}.`,
-    `La chambre ${room.number} n'a pas pu être changée. Veuillez réessayer.`
+    `La chambre ${room.number} n’a pas pu être changée. Veuillez réessayer.`
   );
 
   const removeRoom = async (room) => {
     const removed = await run(() => api.deleteRoom(room.id), `La chambre ${room.number} est supprimée.`,
-      "La chambre n'a pas pu être supprimée. Veuillez réessayer.");
+      "La chambre n’a pas pu être supprimée. Veuillez réessayer.");
     if (removed) setSelectedId(null);
   };
 
@@ -126,7 +128,7 @@ export default function Rooms() {
     if (failed) {
       return (
         <div className="bk-message" role="alert">
-          <p>Les chambres n'ont pas pu être chargées. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Les chambres n’ont pas pu être chargées. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={refresh}>Réessayer</button>
         </div>
       );
@@ -136,7 +138,7 @@ export default function Rooms() {
     return (
       <>
         <div className="bk-row bk-head" aria-hidden="true">
-          <span>Chambre</span><span>Type</span><span>Aujourd'hui</span><span>Client</span><span>Prochaine arrivée</span>
+          <span>Chambre</span><span>Type</span><span>Aujourd’hui</span><span>Client</span><span>Prochaine arrivée</span>
         </div>
         <ul>
           {rows.map(({ room, day }) => (
@@ -148,7 +150,7 @@ export default function Rooms() {
                 onClick={(event) => { lastRow.current = event.currentTarget; setSelectedId(room.id); }}
               >
                 <span className="bk-name"><span className="bk-phone-only">Chambre </span>{room.number}</span>
-                <span className="bk-room">{room.type.trim()}</span>
+                <span className="bk-room">{formatRoomType(room.type)}</span>
                 <span className="bk-state" style={{ '--dot': day.color }}>{day.label}</span>
                 <span className="bk-stay">{guestText(day, today)}</span>
                 <span className="rm-date">{nextText(day, today)}</span>
@@ -183,19 +185,19 @@ export default function Rooms() {
       </header>
 
       <div className="bk-tools">
-        <nav className="bk-tabs rm-tabs" aria-label="Listes de chambres">
+        <Tabs label="Listes de chambres">
           {GROUPS.map((name) => (
             <button key={name} type="button" className={name === group ? 'bk-active' : ''} aria-current={name === group ? 'true' : undefined}
               onClick={() => { setGroup(name); setSelectedId(null); }}>
               {name}{ready && <span className="rm-count"> {name === ALL ? all.length : all.filter((item) => item.day.group === name).length}</span>}
             </button>
           ))}
-        </nav>
+        </Tabs>
       </div>
 
       {ready && waiting > 0 && (
         <p className="rm-waiting">
-          {waiting > 1 ? `${waiting} clients attendus aujourd'hui n'ont` : "1 client attendu aujourd'hui n'a"} pas encore de chambre.{' '}
+          {waiting > 1 ? `${waiting} clients attendus aujourd’hui n’ont` : "1 client attendu aujourd’hui n’a"} pas encore de chambre.{' '}
           <button type="button" onClick={() => navigate('/reservations')}>Voir les réservations</button>
         </p>
       )}

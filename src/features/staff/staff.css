@@ -4,6 +4,10 @@
   min-height: 52px;
 }
 
+.st-box .bk-row > :last-child {
+  text-align: left;
+}
+
 .st-count {
   margin-left: 0.125rem;
   color: var(--muted);
@@ -13,9 +17,9 @@
 .st-state::before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 0.5625rem;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
   border-radius: 50%;
   background: var(--dot);
 }
@@ -23,6 +27,7 @@
 @container (max-width: 860px) {
   .bk-page .st-box .bk-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
   }
 
   .st-box .bk-row > .st-state {

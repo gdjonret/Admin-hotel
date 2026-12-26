@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MdSearch } from 'react-icons/md';
 import '../reservations/bookings.css';
 import './Messages.css';
 import { fetchGuests } from '../../api/guests';
 import { deleteMessage, fetchMessages, markAsRead } from '../../api/messages';
+import { NothingFound, SearchField } from '../../components/Search';
 import { QuestionWindow } from '../../components/forms/FormWindow';
 import { useMessagesContext } from '../../context/MessagesContext';
 import { useRole } from '../../hooks/useRole';
@@ -77,25 +77,31 @@ export default function Messages() {
       toast.success('Le message est supprimé.');
       setSelectedId(null);
     } catch (error) {
-      toast.error(reasonOf(error, "Le message n'a pas pu être supprimé. Veuillez réessayer."));
+      toast.error(reasonOf(error, "Le message n’a pas pu être supprimé. Veuillez réessayer."));
     }
     await load();
     refreshUnreadCount();
     setBusy(false);
   };
 
+  const lookFor = (text) => {
+    setSearch(text);
+    setSelectedId(null);
+  };
+
   const list = () => {
     if (status === 'error' && messages.length === 0) {
       return (
         <div className="bk-message" role="alert">
-          <p>Les messages n'ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
+          <p>Les messages n’ont pas pu être chargés. Vérifiez la connexion Internet, puis réessayez.</p>
           <button type="button" className="bk-secondary" onClick={load}>Réessayer</button>
         </div>
       );
     }
     if (status === 'loading') return <p className="bk-message" role="status">Chargement des messages…</p>;
     if (rows.length === 0) {
-      return <p className="bk-message">{searching ? `Aucun message ne correspond à « ${search.trim()} ».` : 'Aucun message.'}</p>;
+      if (searching) return <NothingFound onClear={() => lookFor('')}>Aucun message ne correspond à « {search.trim()} ».</NothingFound>;
+      return <p className="bk-message">Aucun message.</p>;
     }
     return (
       <ul>
@@ -127,11 +133,7 @@ export default function Messages() {
           <h1>Messagerie</h1>
           <p>Messages envoyés depuis la page Contact du site</p>
         </div>
-        <label className="bk-search">
-          <MdSearch size={20} aria-hidden="true" />
-          <input type="search" aria-label="Rechercher un message" placeholder="Nom, sujet, texte…" value={search}
-            onChange={(event) => { setSearch(event.target.value); setSelectedId(null); }} />
-        </label>
+        <SearchField label="Rechercher un message" placeholder="Nom, sujet, texte…" value={search} onChange={lookFor} />
       </header>
 
       <section className="bk-box" aria-label="Messages">
@@ -162,7 +164,7 @@ export default function Messages() {
       </section>
 
       {asking && selected && (
-        <QuestionWindow danger title="Supprimer ce message ?" confirmText="Supprimer" onCancel={() => setAsking(false)}
+        <QuestionWindow danger title="Supprimer ce message ?" confirmText="Supprimer" onCancel={() => setAsking(false)}
           onConfirm={remove}>
           <p>Le message de {selected.name} sera supprimé définitivement.</p>
         </QuestionWindow>
