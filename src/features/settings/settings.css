@@ -35,7 +35,7 @@
   .ac-box .bk-row > .ac-last {
     order: 3;
     grid-column: 1 / -1;
-    color: #56625c;
+    color: var(--muted);
     font-size: 0.875rem;
   }
 

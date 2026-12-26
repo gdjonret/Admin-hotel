@@ -1,8 +1,9 @@
 {
-  "short_name": "Admin Panel",
-  "name": "Admin Panel Application",
+  "short_name": "Le Process",
+  "name": "Hôtel Le Process – Administration",
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#2d6a4f",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

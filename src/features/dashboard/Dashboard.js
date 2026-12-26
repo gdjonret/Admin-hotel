@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './components/dashboard-minimal.css';
-// Not used here: the room windows rely on these being loaded
-import '../../components/charts/charts.css';
-import '../../features/reservations/components/reservation-statistic.css';
 import { getDashboardStats } from '../../api/dashboard';
 import eventBus, { EVENTS } from '../../utils/eventBus';
 import http from '../../api/http';
@@ -15,6 +12,7 @@ import {
   MdEventAvailable,
   MdWarning
 } from 'react-icons/md';
+import PageLoading from '../../components/PageLoading';
 import { useRole } from '../../hooks/useRole';
 import { alertMessage, alertTitle, roomLabel } from './dashboardText';
 import { hasArrived, hasLeft, isLate, movementsOf, tasksFrom } from './todaysWork';
@@ -112,15 +110,15 @@ const Dashboard = () => {
   // Get trend icon and class
   const getTrendDisplay = (change) => {
     if (change == null) {
-      return { icon: null, className: 'neutral', text: 'N/A' };
+      return { icon: null, className: 'neutral', text: 'Rien reçu hier' };
     }
     if (change > 0) {
-      return { icon: <MdTrendingUp size={14} />, className: 'positive', text: `+${change}%` };
+      return { icon: <MdTrendingUp size={14} />, className: 'positive', text: `+${change} % par rapport à hier` };
     } else if (change < 0) {
-      return { icon: <MdTrendingDown size={14} />, className: 'negative', text: `${change}%` };
+      return { icon: <MdTrendingDown size={14} />, className: 'negative', text: `${change} % par rapport à hier` };
     }
     // Exactly 0 - stable
-    return { icon: <MdTrendingFlat size={14} />, className: 'neutral', text: '0% (stable)' };
+    return { icon: <MdTrendingFlat size={14} />, className: 'neutral', text: 'Comme hier' };
   };
 
   // Each button opens the existing window, which keeps the payment, room and time checks
@@ -130,7 +128,7 @@ const Dashboard = () => {
     confirm: (id) => navigate(`/reservations?tab=Pending&action=view&bookingId=${id}`),
     view: (id) => navigate(`/reservations?tab=all&action=view&bookingId=${id}`)
   };
-  const ACTION_LABELS = { checkin: 'Check-in', checkout: 'Check-out', confirm: 'Confirmer' };
+  const ACTION_LABELS = { checkin: "Enregistrer l'arrivée", checkout: 'Enregistrer le départ', confirm: 'Confirmer' };
 
   const taskAction = (task) => {
     if (task.type === 'room_assignment') {
@@ -138,7 +136,7 @@ const Dashboard = () => {
     }
     if (!task.bookingId) return null;
     if (task.type === 'checkin_required') return { label: 'Voir', run: () => openBooking.view(task.bookingId) };
-    if (task.type === 'overdue_checkout') return { label: 'Check-out', run: () => openBooking.checkout(task.bookingId) };
+    if (task.type === 'overdue_checkout') return { label: 'Enregistrer', run: () => openBooking.checkout(task.bookingId) };
     return { label: 'Voir', run: () => openBooking.view(task.bookingId) };
   };
 
@@ -156,11 +154,11 @@ const Dashboard = () => {
     timeZone: 'Africa/Ndjamena', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   });
 
-  const renderTrend = (change, period) => {
+  const renderTrend = (change) => {
     const trend = getTrendDisplay(change);
     return (
       <span className={`day-trend ${trend.className}`}>
-        {trend.icon} {trend.text} par rapport {period}
+        {trend.icon} {trend.text}
       </span>
     );
   };
@@ -170,13 +168,8 @@ const Dashboard = () => {
     return total > 0 ? done : "aujourd'hui";
   };
 
-  if (status.stats === 'loading') {
-    return (
-      <div className="dashboard-container">
-        <div className="loading-spinner">Chargement du tableau de bord...</div>
-      </div>
-    );
-  }
+  // Everything appears together, so that no button moves under a finger
+  if (Object.values(status).includes('loading')) return <PageLoading />;
 
   return (
     <div className="dashboard-container">
@@ -212,34 +205,34 @@ const Dashboard = () => {
           <div>
             <dt>Taux d'occupation</dt>
             <dd>{stats.occupancyRate || 0} %</dd>
-            <span>{stats.occupiedRooms || 0} chambre{stats.occupiedRooms > 1 ? 's' : ''} sur {stats.totalRooms || 0}</span>
+            <dd className="day-note">{stats.occupiedRooms || 0} chambre{stats.occupiedRooms > 1 ? 's' : ''} sur {stats.totalRooms || 0}</dd>
           </div>
         )}
         <div>
           <dt>Arrivées</dt>
           <dd>{scheduleUnknown ? '–' : arrivalsLeft}</dd>
           {!scheduleUnknown && (
-            <span>{remainingText(arrivalsLeft, arrivals.length, 'toutes enregistrées')}</span>
+            <dd className="day-note">{remainingText(arrivalsLeft, arrivals.length, 'toutes enregistrées')}</dd>
           )}
         </div>
         <div>
           <dt>Départs</dt>
           <dd>{scheduleUnknown ? '–' : departuresLeft}</dd>
           {!scheduleUnknown && (lateDepartures > 0
-            ? <span className="day-late">{lateDepartures} en retard</span>
-            : <span>{remainingText(departuresLeft, departures.length, 'tous enregistrés')}</span>)}
+            ? <dd className="day-note day-late">{lateDepartures} en retard</dd>
+            : <dd className="day-note">{remainingText(departuresLeft, departures.length, 'tous enregistrés')}</dd>)}
         </div>
         {stats && (isAdmin ? (
           <div>
             <dt>Revenus du jour</dt>
             <dd>{formatFCFA(stats.todaysRevenue)}</dd>
-            {renderTrend(stats.todaysRevenueChange, 'à hier')}
+            <dd className="day-note">{renderTrend(stats.todaysRevenueChange)}</dd>
           </div>
         ) : (
           <div>
             <dt>Réservations totales</dt>
             <dd>{stats.totalReservations || 0}</dd>
-            <span>{stats.newReservationsLastWeek || 0} ces 7 derniers jours</span>
+            <dd className="day-note">{stats.newReservationsLastWeek || 0} ces 7 derniers jours</dd>
           </div>
         ))}
       </dl>
@@ -288,7 +281,7 @@ const Dashboard = () => {
                           aria-label={`${ACTION_LABELS[action]} : ${guest.guestName || 'ce client'}`}
                           onClick={() => openBooking[action](guest.id)}
                         >
-                          {ACTION_LABELS[action]}
+                          {action === 'confirm' ? 'Confirmer' : 'Enregistrer'}
                         </button>
                       )}
                     </td>

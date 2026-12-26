@@ -9,16 +9,21 @@ import { useMessagesContext } from '../context/MessagesContext';
 import { useRole } from '../hooks/useRole';
 import { PAGES, TOOLS, allowed, countText } from './pages';
 
+const KEY = 'menuReduced';
+const readChoice = () => { try { return localStorage.getItem(KEY) === 'yes'; } catch { return false; } };
+const keepChoice = (reduced) => { try { localStorage.setItem(KEY, reduced ? 'yes' : 'no'); } catch { /* only a convenience */ } };
+
 export default function Sidebar() {
   const { pathname } = useLocation();
   const { logout } = useAuth();
   const { isAdmin } = useRole();
   const { unreadCount } = useMessagesContext();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(readChoice);
   const inRooms = ['/rooms', '/room-types'].includes(pathname);
   const [roomsOpen, setRoomsOpen] = useState(inRooms);
 
   useEffect(() => { if (inRooms) setRoomsOpen(true); }, [inRooms]);
+  useEffect(() => { keepChoice(collapsed); }, [collapsed]);
 
   const link = ({ to, label, Icon, counted }, inside = false) => {
     const count = counted ? unreadCount : 0;

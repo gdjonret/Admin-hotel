@@ -25,4 +25,12 @@ export const allowed = (pages, isAdmin) => pages
   .filter((page) => isAdmin || !page.adminOnly)
   .map((page) => (page.pages ? { ...page, pages: allowed(page.pages, isAdmin) } : page));
 
+const TITLES = Object.fromEntries([
+  ...PAGES.flatMap((page) => page.pages || [page]), ...TOOLS,
+  { to: '/account', label: 'Mon profil' }, { to: '/login', label: 'Connexion' }
+].map((page) => [page.to, page.shortLabel || page.label]));
+
+/** The name of a page, for the tab of the browser. */
+export const titleOf = (path) => TITLES[path] || 'Administration';
+
 export const countText = (count) => (count > 99 ? '99+' : count);

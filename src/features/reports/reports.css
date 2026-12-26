@@ -1,10 +1,10 @@
 /* Reports: money received, guests' countries and rooms sold over a period */
 .report-page {
-  height: calc(100vh - 70px);
-  padding: 1.75rem 2.25rem 3rem 3rem;
+  height: calc(100vh - var(--bar));
+  padding: 1.75rem 2.25rem 3rem;
   overflow-y: auto;
-  background: #f5f7f6;
-  color: #17211c;
+  background: var(--page);
+  color: var(--ink);
   font-size: 0.9375rem;
 }
 
@@ -13,14 +13,14 @@
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .report-page h2 {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .report-header {
@@ -34,7 +34,7 @@
 
 .report-header p {
   margin: 0.25rem 0 0;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-controls {
@@ -46,10 +46,10 @@
 .report-controls button,
 .report-controls select {
   height: 44px;
-  border: 1px solid #c5cfca;
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: #ffffff;
-  color: #17211c;
+  background: var(--white);
+  color: var(--ink);
   font: inherit;
   font-weight: 500;
 }
@@ -68,14 +68,14 @@
 
 .report-controls .report-print {
   padding: 0 1rem;
-  border-color: #2d6a4f;
-  background: #2d6a4f;
-  color: #ffffff;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
   font-weight: 600;
 }
 
 .report-controls .report-print:hover {
-  background: #1f4a37;
+  background: var(--green-dark);
 }
 
 .report-controls button:disabled {
@@ -97,17 +97,17 @@
   display: grid;
   gap: 0.25rem;
   font-size: 0.875rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-dates input {
   min-width: 160px;
   height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid #c5cfca;
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: #ffffff;
-  color: #17211c;
+  background: var(--white);
+  color: var(--ink);
   font: inherit;
   font-size: 0.9375rem;
 }
@@ -116,24 +116,24 @@
   height: 44px;
   padding: 0 1.25rem;
   border-radius: 6px;
-  background: #2d6a4f;
-  color: #ffffff;
+  background: var(--green);
+  color: var(--white);
   font: inherit;
   font-weight: 600;
 }
 
 .report-dates button:hover {
-  background: #1f4a37;
+  background: var(--green-dark);
 }
 
 .report-dates p {
   flex-basis: 100%;
   margin: 0;
-  color: #b3281d;
+  color: var(--red);
 }
 
 .report-page :is(button, select, input, .report-bars):focus-visible {
-  outline: 2px solid #2d6a4f;
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 
@@ -143,10 +143,10 @@
   gap: 0.75rem;
   margin-bottom: 1.5rem;
   padding: 0.75rem 1.25rem;
-  background: #fffbf2;
-  border: 1px solid #eee3cc;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
   border-radius: 8px;
-  color: #5f5334;
+  color: var(--amber-ink);
 }
 
 .report-notice svg {
@@ -159,8 +159,8 @@
 
 .report-notice button {
   min-height: 44px;
-  background: #ffffff;
-  border: 1px solid #dfd2b5;
+  background: var(--white);
+  border: 1px solid var(--amber-line);
   border-radius: 6px;
   color: inherit;
   font-weight: 600;
@@ -168,15 +168,15 @@
 
 .report-panel {
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #e2e6e4;
+  background: var(--white);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
 .report-empty {
   margin: 0;
   padding: 1.5rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 /* Money received */
@@ -191,7 +191,7 @@
 .report-money h2 {
   font-size: 0.9375rem;
   font-weight: 400;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-total {
@@ -208,15 +208,15 @@
   flex-wrap: wrap;
   gap: 0.125rem 1.5rem;
   margin: 0 0 1.25rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-notes .up {
-  color: #1f6b46;
+  color: var(--green-dark);
 }
 
 .report-notes .down {
-  color: #b3281d;
+  color: var(--red);
 }
 
 .report-chart {
@@ -232,7 +232,7 @@
   box-sizing: content-box;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-scale span {
@@ -255,14 +255,14 @@
 .report-bars {
   position: relative;
   height: 200px;
-  border-bottom: 1px solid #b9c4be;
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .report-line {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid #e2e6e4;
+  border-top: 1px solid var(--line);
 }
 
 /* The space between bars belongs to the days, so no point of the chart is dead */
@@ -284,11 +284,11 @@
 }
 
 .report-day.best > span {
-  background: #2d6a4f;
+  background: var(--green);
 }
 
 .report-day.selected > span {
-  background: #1f4a37;
+  background: var(--green-dark);
 }
 
 .report-tip {
@@ -297,9 +297,9 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 0.4375rem 0.6875rem;
-  background: #17211c;
+  background: var(--ink);
   border-radius: 6px;
-  color: #ffffff;
+  color: var(--white);
   font-size: 0.875rem;
   line-height: 1.35;
   white-space: nowrap;
@@ -333,7 +333,7 @@
   justify-content: center;
   font-size: 0.8125rem;
   white-space: nowrap;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-days b {
@@ -372,7 +372,7 @@
 
 .report-title span {
   font-size: 0.875rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-title + .report-empty {
@@ -390,7 +390,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.625rem 0;
-  border-top: 1px solid #e2e6e4;
+  border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
 
@@ -403,23 +403,23 @@
 
 .report-countries :is(.others, .unknown) .name {
   font-weight: 400;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-countries .bar {
   flex: 1;
   height: 8px;
-  background: #e6ece9;
+  background: var(--line);
 }
 
 .report-countries .bar i {
   display: block;
   height: 100%;
-  background: #2d6a4f;
+  background: var(--green);
 }
 
 .report-countries .unknown .bar i {
-  background: #b3beb8;
+  background: var(--line-strong);
 }
 
 .report-countries strong {
@@ -432,7 +432,7 @@
   width: 44px;
   text-align: right;
   white-space: nowrap;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-rooms {
@@ -453,7 +453,7 @@
   padding: 0.8125rem 0.5rem;
   border-bottom: 0;
   text-align: right;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .report-rooms th:first-child {
@@ -471,11 +471,11 @@
   padding-bottom: 0.625rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .report-rooms :is(tbody, tfoot) tr {
-  border-top: 1px solid #e2e6e4;
+  border-top: 1px solid var(--line);
 }
 
 .report-rooms tfoot td {
@@ -540,6 +540,14 @@
   }
 }
 
+@media (max-width: 359px) {
+  .report-rooms :is(th, td) {
+    padding-right: 0.25rem;
+    padding-left: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+
 /* On paper: the report alone, on one page */
 @media print {
   body:has(.report-page) :is(.navbar, .sidebar, .Toastify),
@@ -551,14 +559,14 @@
   body:has(.report-page) .main-content {
     margin: 0 !important;
     padding: 0 !important;
-    background: #ffffff;
+    background: var(--white);
   }
 
   .report-page {
     height: auto;
     padding: 0;
     overflow: visible;
-    background: #ffffff;
+    background: var(--white);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -567,7 +575,7 @@
     display: block;
     margin-bottom: 1rem;
     font-weight: 600;
-    color: #2d6a4f;
+    color: var(--green);
   }
 
   .report-panel {

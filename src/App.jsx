@@ -1,66 +1,55 @@
+import './styles/tokens.css';
 import './App.css';
-import { BrowserRouter as Router, useLocation } from "react-router-dom";
+import { useEffect } from 'react';
+import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import Navbar from "./components/Navbar";
-import Sidebar from "./components/Sidebar";
-import AppRoutes from "./routes/AppRoutes";
-import { RoomProvider } from "./context/RoomContext";
-import { AuthProvider } from "./context/AuthContext";
-import { MessagesProvider } from "./context/MessagesContext";
+import ErrorScreen from './components/ErrorScreen';
+import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
+import { titleOf } from './components/pages';
+import { AuthProvider } from './context/AuthContext';
+import { MessagesProvider } from './context/MessagesContext';
+import { RoomProvider } from './context/RoomContext';
+import AppRoutes from './routes/AppRoutes';
 
-/**
- * Layout wrapper that conditionally shows navbar/sidebar
- */
+const SIGNED_OUT = ['/login', '/signup', '/forgot-password'];
+
 function AppLayout() {
-  const location = useLocation();
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/forgot-password';
+  const { pathname } = useLocation();
 
-  if (isAuthPage) {
-    // Auth pages - no layout
-    return <AppRoutes />;
-  }
+  useEffect(() => {
+    document.title = `${titleOf(pathname)} – Hôtel Le Process`;
+  }, [pathname]);
 
-  // Regular pages - with layout
+  // The key makes each page start fresh: an error or a wait on one never stays on the next
+  const routes = <ErrorScreen key={pathname}><AppRoutes /></ErrorScreen>;
+
+  if (SIGNED_OUT.includes(pathname)) return routes;
+
   return (
     <div className="app-container">
+      <a className="skip-link" href="#contenu">Aller au contenu</a>
       <Navbar />
       <Sidebar />
-      <main className="main-content">
-        <AppRoutes />
-      </main>
-      <ToastContainer
-        position="top-right"
-        autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop={true}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="light"
-      />
+      <main className="main-content" id="contenu" tabIndex={-1}>{routes}</main>
+      <ToastContainer position="top-center" autoClose={3000} newestOnTop closeOnClick pauseOnFocusLoss pauseOnHover theme="light" />
     </div>
   );
 }
 
-/**
- * Main application component
- * Provides the layout structure and routing for the admin platform
- */
-function App() {
+export default function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <RoomProvider>
-          <MessagesProvider>
-            <AppLayout />
-          </MessagesProvider>
-        </RoomProvider>
-      </AuthProvider>
-    </Router>
+    <ErrorScreen>
+      <Router>
+        <AuthProvider>
+          <RoomProvider>
+            <MessagesProvider>
+              <AppLayout />
+            </MessagesProvider>
+          </RoomProvider>
+        </AuthProvider>
+      </Router>
+    </ErrorScreen>
   );
 }
-
-export default App;

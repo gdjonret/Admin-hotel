@@ -7,7 +7,7 @@ import { createGuest, deleteGuest, fetchGuests, updateGuest } from '../../api/gu
 import { QuestionWindow } from '../../components/forms/FormWindow';
 import { useRole } from '../../hooks/useRole';
 import { todayYmdTZ } from '../../lib/dates';
-import { formatCountry, formatFCFA } from '../../lib/formatters';
+import { formatCountry, formatFCFA, formatPhone } from '../../lib/formatters';
 import { toast } from '../../utils/toast';
 import { reasonOf } from '../reservations/bookings';
 import { useBookings } from '../reservations/components/hooks/useBookings';
@@ -160,7 +160,7 @@ export default function Guests() {
                 onClick={(event) => { lastRow.current = event.currentTarget; setSelectedId(guest.id); }}
               >
                 <span className="bk-name">{nameOf(guest)}</span>
-                <span className="cl-phone">{guest.phone || '—'}</span>
+                <span className="cl-phone">{formatPhone(guest.phone) || '—'}</span>
                 <span className="cl-state" style={{ '--dot': color }}>{label}{room && `, chambre ${room}`}</span>
                 <span className="cl-stays">{stays || '—'}</span>
                 <span className={due > 0 ? '' : 'cl-nothing'}>{due > 0 ? formatFCFA(due) : '—'}</span>

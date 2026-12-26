@@ -34,9 +34,9 @@ afterEach(() => console.error.mockRestore());
 test('each button opens the right reservation window', async () => {
   serve({ alerts: [...answers.alerts, { id: 'y', type: 'payment_pending', bookingId: 7, title: 'Paiement en attente', message: 'Client G' }] });
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Check-in : Client A' }));
+  fireEvent.click(await screen.findByRole('button', { name: "Enregistrer l'arrivée : Client A" }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirmer : Client B' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Check-out : Client E' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le départ : Client E' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Voir' }));
   fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la liste' }));
   fireEvent.click(screen.getByRole('button', { name: 'Nouvelle réservation' }));
@@ -83,7 +83,7 @@ test('a failed schedule is not shown as a day without guests', async () => {
   expect(screen.getAllByText('–')).toHaveLength(2);
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
   // The alert comes back because the guest's row is missing
-  expect(await screen.findByRole('button', { name: 'Check-out' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeTruthy();
 });
 
 test('works with an older server, which sends English texts and fewer details', async () => {

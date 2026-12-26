@@ -3,7 +3,7 @@ import React from 'react';
 import FormWindow, { Lines, Section, Total } from '../../../../components/forms/FormWindow';
 import { useRooms } from '../../../../context/RoomContext';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
-import { formatFCFA, formatPaymentMethod, formatRoomType } from '../../../../lib/formatters';
+import { formatFCFA, formatPaymentMethod, formatPhone, formatRoomType } from '../../../../lib/formatters';
 import { invoiceOf, stayOf, stayText } from '../../bookings';
 import './receipt-modal.css';
 
@@ -34,7 +34,7 @@ export default function ReceiptModal({ reservation, onClose }) {
       <Section>
         <Lines rows={[
           ['Client', reservation.guestName],
-          reservation.guestPhone && ['Téléphone', reservation.guestPhone],
+          reservation.guestPhone && ['Téléphone', formatPhone(reservation.guestPhone)],
           reservation.guestEmail && ['E-mail', reservation.guestEmail],
           ['Chambre', [reservation.roomNumber, formatRoomType(reservation.roomType).trim()].filter(Boolean).join(', ')],
           ['Séjour', stayText(stayOf(reservation), '')],

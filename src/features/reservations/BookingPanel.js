@@ -2,7 +2,7 @@
 import React from 'react';
 import { MdClose } from 'react-icons/md';
 import { addDaysYmd } from '../../lib/dates';
-import { formatCountry, formatFCFA, formatRoomType } from '../../lib/formatters';
+import { formatCountry, formatFCFA, formatPhone, formatRoomType } from '../../lib/formatters';
 import { canRestore, nightsText, statusOf, stayOf, stayText } from './bookings';
 
 const absentText = (booking, today) => {
@@ -54,7 +54,7 @@ export default function BookingPanel({ booking, today, total, isAdmin, busy, onA
         <MdClose size={22} />
       </button>
       <h2 ref={titleRef} tabIndex={-1}>{booking.guestName || 'Client'}</h2>
-      {booking.guestPhone && <p className="bk-phone"><a href={`tel:${booking.guestPhone}`}>{booking.guestPhone}</a></p>}
+      {booking.guestPhone && <p className="bk-phone"><a href={`tel:${booking.guestPhone}`}>{formatPhone(booking.guestPhone)}</a></p>}
       {home && <p className="bk-home">{home}</p>}
 
       <dl>

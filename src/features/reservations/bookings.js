@@ -145,7 +145,9 @@ export const chargeName = (charge) => charge.label || charge.name || charge.desc
 /** The server's explanation when it refuses, otherwise ours. */
 export const reasonOf = (error, fallback) => {
   const body = error?.response?.data ?? error?.originalError?.response?.data;
-  return (typeof body === 'string' ? body : body?.message) || fallback;
+  const text = typeof body === 'string' ? body : body?.message;
+  // A page of code from a server that is restarting is not a reason
+  return typeof text === 'string' && text.trim() && text.length < 300 && !text.includes('<') ? text : fallback;
 };
 
 /** Extra charges already added to the stay. */

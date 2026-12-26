@@ -1,18 +1,18 @@
 /* Dashboard: the day's figures, then every arrival and departure in one table */
 .dashboard-container {
-  padding: 1.75rem 2.25rem 3rem 3rem;
-  height: calc(100vh - 70px);
+  padding: 1.75rem 2.25rem 3rem;
+  height: calc(100vh - var(--bar));
   box-sizing: border-box;
   overflow-y: auto;
-  background: #f5f7f6;
-  color: #17211c;
+  background: var(--page);
+  color: var(--ink);
 }
 
 .dashboard-container h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .dashboard-header {
@@ -29,13 +29,13 @@
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .dashboard-subtitle {
   margin: 0.25rem 0 0;
   font-size: 0.9375rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .dashboard-subtitle::first-letter {
@@ -48,15 +48,15 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0 1.125rem;
-  background: #2d6a4f;
-  color: #ffffff;
+  background: var(--green);
+  color: var(--white);
   border-radius: 6px;
   font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .day-primary-btn:hover {
-  background: #1f4a37;
+  background: var(--green-dark);
 }
 
 /* Shown when figures could not be loaded */
@@ -66,10 +66,10 @@
   gap: 0.75rem;
   margin-bottom: 1.5rem;
   padding: 0.75rem 1.25rem;
-  background: #fffbf2;
-  border: 1px solid #eee3cc;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
   border-radius: 8px;
-  color: #5f5334;
+  color: var(--amber-ink);
   font-size: 0.9375rem;
 }
 
@@ -83,8 +83,8 @@
 
 .dashboard-notice button {
   min-height: 44px;
-  background: #ffffff;
-  border: 1px solid #dfd2b5;
+  background: var(--white);
+  border: 1px solid var(--amber-line);
   border-radius: 6px;
   color: inherit;
   font-weight: 600;
@@ -96,20 +96,20 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 1px;
   margin: 0 0 1.5rem;
-  background: #e2e6e4;
-  border: 1px solid #e2e6e4;
+  background: var(--line);
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
 
 .day-strip > div {
   padding: 1.25rem 1.5rem;
-  background: #ffffff;
+  background: var(--white);
   font-size: 0.875rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
-.day-strip dd {
+.day-strip dd:not(.day-note) {
   margin: 0.4rem 0 0.25rem;
   font-size: clamp(1.25rem, 2vw, 1.75rem);
   line-height: 1.2;
@@ -117,7 +117,11 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: #17211c;
+  color: var(--ink);
+}
+
+.day-strip .day-note {
+  margin: 0;
 }
 
 .day-trend {
@@ -127,12 +131,12 @@
 }
 
 .day-trend.positive {
-  color: #2d6a4f;
+  color: var(--green);
 }
 
 .day-trend.negative,
 .day-strip .day-late {
-  color: #b3281d;
+  color: var(--red);
 }
 
 /* Table on the left, what else needs attention on the right */
@@ -153,8 +157,8 @@
 
 .day-panel {
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #e2e6e4;
+  background: var(--white);
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -167,7 +171,7 @@
   margin: 0.5rem 0 0;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .day-panel-header {
@@ -177,14 +181,14 @@
   justify-content: space-between;
   gap: 0 1rem;
   padding: 0.5rem 1.5rem;
-  border-bottom: 1px solid #e2e6e4;
+  border-bottom: 1px solid var(--line);
 }
 
 .day-link {
   min-height: 44px;
   padding: 0;
   background: none;
-  color: #1f4a37;
+  color: var(--green-dark);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: left;
@@ -209,7 +213,7 @@
   text-align: left;
   vertical-align: middle;
   border-bottom: 0;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .day-table th:first-child {
@@ -217,15 +221,15 @@
 }
 
 .day-table thead th {
-  background: #fafbfa;
+  background: var(--soft);
   font-size: 0.875rem;
   font-weight: 500;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .day-table tbody tr {
   height: 70px;
-  border-top: 1px solid #e2e6e4;
+  border-top: 1px solid var(--line);
 }
 
 .day-table tbody th {
@@ -248,7 +252,7 @@
 }
 
 .late .day-status::before {
-  background: #b3281d;
+  background: var(--red);
 }
 
 .soon .day-status::before {
@@ -256,22 +260,22 @@
 }
 
 .done .day-status::before {
-  background: #2d6a4f;
+  background: var(--green);
 }
 
 .day-table .done th,
 .day-table .done td {
   font-weight: 400;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .day-row-btn {
   flex-shrink: 0;
   min-height: 44px;
   padding: 0 1rem;
-  background: #ffffff;
-  color: #1f4a37;
-  border: 1px solid #c5cfca;
+  background: var(--white);
+  color: var(--green-dark);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -279,17 +283,17 @@
 }
 
 .day-row-btn:hover {
-  background: #eaf1ed;
+  background: var(--green-soft);
 }
 
 .day-row-btn.urgent {
-  background: #2d6a4f;
-  border-color: #2d6a4f;
-  color: #ffffff;
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
 }
 
 .day-row-btn.urgent:hover {
-  background: #1f4a37;
+  background: var(--green-dark);
 }
 
 .day-quiet {
@@ -300,13 +304,13 @@
   min-height: 260px;
   padding: 2rem 1.5rem;
   text-align: center;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .day-quiet strong {
   margin-top: 1rem;
   font-weight: 600;
-  color: #17211c;
+  color: var(--ink);
 }
 
 .day-quiet p {
@@ -318,7 +322,7 @@
   margin: 0;
   padding: 1.5rem;
   font-size: 0.9375rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 /* Rooms */
@@ -335,7 +339,7 @@
 
 .day-rooms-bar .occupied,
 .day-rooms .occupied::before {
-  background: #2d6a4f;
+  background: var(--green);
 }
 
 .day-rooms-bar .maintenance,
@@ -391,7 +395,7 @@
 }
 
 .day-row + .day-row {
-  border-top: 1px solid #e2e6e4;
+  border-top: 1px solid var(--line);
 }
 
 .day-row-text {
@@ -408,11 +412,11 @@
 .day-row-text span {
   font-size: 0.875rem;
   line-height: 1.45;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .dashboard-container button:focus-visible {
-  outline: 2px solid #2d6a4f;
+  outline: 2px solid var(--green);
   outline-offset: 2px;
 }
 
@@ -490,22 +494,4 @@
     grid-row: 1 / span 4;
   }
 
-}
-
-/* Also used by the notification centre */
-.view-all-btn {
-  background: transparent;
-  border: 1px solid #e2e8f0;
-  color: #4299e1;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
-
-.view-all-btn:hover {
-  background: #f7fafc;
-  border-color: #cbd5e0;
 }

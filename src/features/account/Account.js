@@ -1,35 +1,36 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import '../reservations/bookings.css';
 import './account.css';
 
-const Account = () => {
+export default function Account() {
   const { user } = useAuth();
-  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+  const isAdmin = user?.role === 'ADMIN';
   const rows = [
-    ['Nom', fullName],
+    ['Nom', [user?.firstName, user?.lastName].filter(Boolean).join(' ')],
     ["Nom d'utilisateur", user?.username],
     ['E-mail', user?.email],
-    ['Rôle', user?.role === 'ADMIN' ? 'Administrateur' : 'Réceptionniste'],
+    ['Rôle', isAdmin ? 'Administrateur' : 'Réceptionniste']
   ];
 
   return (
-    <div className="account-page">
-      <h1>Mon Profil</h1>
+    <div className="bk-page">
+      <header className="bk-header">
+        <div>
+          <h1>Mon profil</h1>
+          <p>
+            {isAdmin
+              ? <>Pour modifier ces informations ou votre mot de passe, ouvrez <Link to="/settings">Paramètres</Link>.</>
+              : "Pour modifier ces informations ou votre mot de passe, adressez-vous à l'administrateur."}
+          </p>
+        </div>
+      </header>
       <dl className="account-card">
         {rows.map(([label, value]) => (
-          <div key={label} className="account-row">
-            <dt>{label}</dt>
-            <dd>{value || 'Non renseigné'}</dd>
-          </div>
+          <div key={label}><dt>{label}</dt><dd>{value || 'Non renseigné'}</dd></div>
         ))}
       </dl>
-      <p className="account-note">
-        {user?.role === 'ADMIN'
-          ? 'Pour modifier ces informations ou votre mot de passe, ouvrez Paramètres.'
-          : "Pour modifier ces informations ou votre mot de passe, adressez-vous à l'administrateur."}
-      </p>
     </div>
   );
-};
-
-export default Account;
+}

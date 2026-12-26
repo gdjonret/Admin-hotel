@@ -1,12 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { MdAdd, MdSearch } from 'react-icons/md';
-// These shared styles are also used by the windows below and by Chambres, Clients and Personnel
-import '../../styles/shared/modern-table.css';
-import '../../styles/shared/tabs.css';
-import './components/modern-reservations-header.css';
-import './components/reservations.css';
-import '../../styles/shared/status-badge.css';
 import './bookings.css';
 import * as api from '../../api/reservations';
 import { getAllRooms } from '../../api/rooms';
@@ -99,11 +93,16 @@ export default function Reservations() {
     setParams({ tab: booking ? tabOf(booking) : tab }, { replace: true });
   }, [action, linkedId, linkedRoomId, link, status, bookings, rooms, tab, setParams]);
 
+  const windowOpen = Boolean(openWindow || question);
+  const reached = useRef(null);
   useEffect(() => {
+    // A window opened together with the panel keeps the keyboard until it closes
+    if (windowOpen || reached.current === selectedId) return;
+    reached.current = selectedId;
     if (selectedId == null) return;
     panelTitle.current?.focus({ preventScroll: true });
     panelTitle.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [selectedId]);
+  }, [selectedId, windowOpen]);
 
   const closePanel = useCallback(() => {
     setSelectedId(null);

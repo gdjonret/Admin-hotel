@@ -122,7 +122,7 @@ export default function AddReservationModal({ room, guest, onClose, onSubmitSucc
       )}
     >
       <Section title="Client">
-        <div className="fw-grid">
+        <div className="fw-grid fw-contact">
           <TextField label="Prénom" autoComplete="off" {...field('firstName')} />
           <TextField label="Nom" autoComplete="off" {...field('lastName')} />
           <PhoneField label="Téléphone" {...field('phone')} />

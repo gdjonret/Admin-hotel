@@ -1,7 +1,9 @@
 // The bell at the top: arrivals, departures, new bookings, payments.
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MdNotifications, MdClose } from 'react-icons/md';
 import http from '../api/http';
+import useRefresh from '../hooks/useRefresh';
 import useMenu from './useMenu';
 
 const NotificationCenter = () => {
@@ -9,9 +11,10 @@ const NotificationCenter = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const { open, setOpen, ref } = useMenu();
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   // Fetch notifications
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
       const response = await http.get('/api/admin/notifications');
@@ -25,14 +28,9 @@ const NotificationCenter = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  // Fetch on mount and poll every 30 seconds
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
   }, []);
+
+  useRefresh(fetchNotifications, 60000);
 
   // Mark notification as read
   const markAsRead = async (id) => {
@@ -45,6 +43,13 @@ const NotificationCenter = () => {
     } catch (error) {
       console.error('Error marking notification as read:', error);
     }
+  };
+
+  const openNotification = ({ id, isRead, bookingId }) => {
+    if (!isRead) markAsRead(id);
+    if (!bookingId) return;
+    setOpen(false);
+    navigate(`/reservations?tab=all&action=view&bookingId=${bookingId}`);
   };
 
   // Mark all as read
@@ -99,10 +104,10 @@ const NotificationCenter = () => {
           </header>
           {notifications.length === 0 && <p className="nv-empty">{loading ? 'Chargement…' : 'Aucune notification'}</p>}
           <ul>
-            {notifications.map(({ id, isRead, title, message, createdAt }) => (
+            {notifications.map(({ id, isRead, title, message, createdAt, bookingId }) => (
               <li key={id}>
-                <button type="button" className="nv-new" aria-disabled={isRead || undefined} title={isRead ? undefined : 'Marquer comme lu'}
-                  onClick={() => !isRead && markAsRead(id)}>
+                <button type="button" className={`nv-new ${isRead ? '' : 'nv-unread'}`} aria-disabled={(isRead && !bookingId) || undefined}
+                  title={bookingId ? 'Voir la réservation' : undefined} onClick={() => openNotification({ id, isRead, bookingId })}>
                   <strong>{title}</strong>
                   <span>{timeAgo(createdAt)}</span>
                   <span>{message}</span>

@@ -1,0 +1,74 @@
+/* Loading, error and « page introuvable » screens */
+.page-loading {
+  position: relative;
+  min-height: calc(100vh - var(--bar));
+  padding: 1.75rem 2.25rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.page-loading::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 3px;
+  background: var(--green);
+  animation: page-loading 1.1s ease-in-out infinite;
+}
+
+@keyframes page-loading {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+.screen-message {
+  max-width: 36rem;
+  padding: 1.75rem 2.25rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.screen-message h1 {
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.screen-message p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+.screen-message :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 6px;
+  background: var(--green);
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.screen-message :is(a, button):hover {
+  background: var(--green-dark);
+}
+
+.screen-message :is(a, button):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .page-loading,
+  .screen-message {
+    padding: 1.25rem 1rem;
+  }
+}

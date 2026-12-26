@@ -9,34 +9,14 @@ import 'react-datepicker/dist/react-datepicker.css';
 import 'react-phone-input-2/lib/style.css';
 import { formatPaymentMethod } from '../../lib/formatters';
 import { parseYmd, toYmd } from '../../lib/dates';
+import { Field, TextField } from './Field';
 import './forms.css';
+
+export { Field, TextField };
 
 registerLocale('fr', fr);
 
 export const PAYMENT_METHODS = ['Cash', 'Credit Card', 'Debit Card', 'Mobile Money', 'Bank Transfer'];
-
-/** children receives the attributes that tie the field to its label and error. */
-export function Field({ label, error, help, children }) {
-  const id = useId();
-  const described = error ? `${id}-error` : help ? `${id}-help` : undefined;
-  return (
-    <div className="fw-field">
-      <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': described })}
-      {help && !error && <small id={`${id}-help`}>{help}</small>}
-      {error && <span className="fw-error" id={`${id}-error`}>{error}</span>}
-    </div>
-  );
-}
-
-export function TextField({ label, error, help, value, onChange, multiline = false, ...rest }) {
-  const Input = multiline ? 'textarea' : 'input';
-  return (
-    <Field label={label} error={error} help={help}>
-      {(tie) => <Input {...tie} {...rest} className="fw-input" value={value ?? ''} onChange={(event) => onChange(event.target.value)} />}
-    </Field>
-  );
-}
 
 export function SelectField({ label, error, value, onChange, options, ...rest }) {
   return (
@@ -133,6 +113,7 @@ export function PhoneField({ label, error, value, onChange }) {
           country="td"
           enableSearch
           localization={phoneFr}
+          masks={{ td: '.. .. .. ..' }}
           searchPlaceholder="Rechercher un pays"
           searchNotFound="Aucun pays trouvé"
           value={(value || '').replace(/^\+/, '')}

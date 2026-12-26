@@ -28,9 +28,10 @@ export function formatBalance(amount) {
   return formatFCFA(amount);
 }
 
-// Format phone numbers (basic, can extend for locales)
+/** « +235 66 00 00 15 » for a number of Chad; other numbers as they were written. */
 export function formatPhone(number) {
-  return number.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
+  const chad = String(number || '').replace(/[^\d+]/g, '').match(/^(?:\+|00)?235(\d{2})(\d{2})(\d{2})(\d{2})$/);
+  return chad ? `+235\u00a0${chad.slice(1).join('\u00a0')}` : number || '';
 }
 
 // Format guest name (capitalize first/last)

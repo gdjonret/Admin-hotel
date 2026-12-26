@@ -6,7 +6,7 @@
 
 .st-count {
   margin-left: 0.125rem;
-  color: #56625c;
+  color: var(--muted);
   font-weight: 400;
 }
 
@@ -33,7 +33,7 @@
   .st-box .bk-row > .st-job {
     order: 3;
     grid-column: 1 / -1;
-    color: #56625c;
+    color: var(--muted);
     font-size: 0.875rem;
   }
 

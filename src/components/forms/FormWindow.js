@@ -1,5 +1,5 @@
 // The one window every form opens in: title, content that scrolls, buttons always in view.
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MdClose } from 'react-icons/md';
 import './forms.css';
@@ -8,6 +8,9 @@ const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), in
 
 // Only the window on top answers to the keyboard
 const opened = [];
+
+// What a click changes without typing
+const CHOICES = '.react-datepicker__day, .fw-segments button';
 
 /** Takes the user to the first field to correct. */
 export const showFirstError = () => setTimeout(() => {
@@ -26,7 +29,11 @@ export default function FormWindow({
   const titleId = useId();
   const box = useRef(null);
   const latest = useRef({});
-  latest.current = { onClose, busy };
+  const changed = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  // Escape and the cross ask first when something would be lost
+  const leave = () => (changed.current ? setLeaving(true) : onClose?.());
+  latest.current = { leave, busy };
 
   useEffect(() => {
     const before = document.activeElement;
@@ -37,7 +44,7 @@ export default function FormWindow({
 
     const onKey = (event) => {
       if (opened[opened.length - 1] !== me || event.defaultPrevented) return;
-      if (event.key === 'Escape' && !latest.current.busy) latest.current.onClose?.();
+      if (event.key === 'Escape' && !latest.current.busy) latest.current.leave();
       if (event.key !== 'Tab' || !box.current) return;
       const fields = [...box.current.querySelectorAll(FOCUSABLE)];
       const [first, last] = [fields[0], fields[fields.length - 1]];
@@ -71,7 +78,7 @@ export default function FormWindow({
 
   return createPortal(
     <div className={`fw-veil ${className}`} onMouseDown={(event) => {
-      if (closeOutside && !busy && event.target === event.currentTarget) onClose?.();
+      if (closeOutside && !busy && event.target === event.currentTarget) leave();
     }}>
       <Box
         ref={box}
@@ -81,6 +88,8 @@ export default function FormWindow({
         aria-labelledby={titleId}
         tabIndex={-1}
         onSubmit={submit}
+        onInput={() => { changed.current = true; }}
+        onClick={(event) => { if (event.target.closest(CHOICES)) changed.current = true; }}
         noValidate={onSubmit ? true : undefined}
       >
         <header className="fw-head">
@@ -88,7 +97,7 @@ export default function FormWindow({
             <h2 id={titleId}>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="fw-close" aria-label="Fermer" onClick={onClose} disabled={busy}>
+          <button type="button" className="fw-close" aria-label="Fermer" onClick={leave} disabled={busy}>
             <MdClose size={22} aria-hidden="true" />
           </button>
         </header>
@@ -99,6 +108,12 @@ export default function FormWindow({
         {error && <p className="fw-alert" role="alert">{error}</p>}
         {footer && <footer className="fw-foot">{note && <p>{note}</p>}{footer}</footer>}
       </Box>
+      {leaving && (
+        <QuestionWindow danger title="Quitter sans enregistrer ?" confirmText="Quitter" cancelText="Continuer"
+          onConfirm={() => { setLeaving(false); onClose?.(); }} onCancel={() => setLeaving(false)}>
+          <p>Ce que vous avez rempli sera perdu.</p>
+        </QuestionWindow>
+      )}
     </div>,
     document.body
   );

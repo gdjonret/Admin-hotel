@@ -103,7 +103,7 @@ export default function EditReservationModal({ reservation, onClose, onSave, onA
       <Section title="Client">
         <div className="fw-stack">
           <TextField label="Nom complet" {...field('guestName')} />
-          <div className="fw-grid">
+          <div className="fw-grid fw-reach">
             <PhoneField label="Téléphone" {...field('phone')} />
             <TextField label="E-mail" type="email" {...field('email')} />
           </div>

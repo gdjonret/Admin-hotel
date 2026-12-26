@@ -1,3 +1,3 @@
-# https://www.robotstxt.org/robotstxt.html
+# The administration must not appear in search engines
 User-agent: *
-Disallow:
+Disallow: /

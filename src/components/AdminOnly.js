@@ -1,4 +1,5 @@
 import { Navigate } from 'react-router-dom';
+import PageLoading from './PageLoading';
 import { useRole } from '../hooks/useRole';
 
 /**
@@ -8,20 +9,7 @@ import { useRole } from '../hooks/useRole';
 const AdminOnly = ({ children }) => {
   const { isAdmin, loading } = useRole();
   
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100vh',
-        fontSize: '18px',
-        color: '#667eea'
-      }}>
-        Chargement...
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
   
   if (!isAdmin) {
     return <Navigate to="/" replace />;

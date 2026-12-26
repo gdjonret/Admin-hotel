@@ -1,7 +1,7 @@
 // Details of the chosen employee.
 import React from 'react';
 import { MdClose } from 'react-icons/md';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatPhone } from '../../lib/formatters';
 import { hiredText, nameOf, statusOf } from './staffList';
 
 export default function StaffPanel({ person, busy, onEdit, onDelete, onClose, titleRef }) {
@@ -11,7 +11,7 @@ export default function StaffPanel({ person, busy, onEdit, onDelete, onClose, ti
         <MdClose size={22} />
       </button>
       <h2 ref={titleRef} tabIndex={-1}>{nameOf(person)}</h2>
-      {person.phone && <p className="bk-phone"><a href={`tel:${person.phone.replace(/[^\d+]/g, '')}`}>{person.phone}</a></p>}
+      {person.phone && <p className="bk-phone"><a href={`tel:${person.phone.replace(/[^\d+]/g, '')}`}>{formatPhone(person.phone)}</a></p>}
       {person.email && <p className="bk-home">{person.email}</p>}
 
       <dl>

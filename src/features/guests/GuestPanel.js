@@ -1,7 +1,7 @@
 // Details of the chosen client, with their bookings.
 import React, { useState } from 'react';
 import { MdClose } from 'react-icons/md';
-import { formatFCFA } from '../../lib/formatters';
+import { formatFCFA, formatPhone } from '../../lib/formatters';
 import { statusOf, stayOf, stayText } from '../reservations/bookings';
 import { nameOf, placeOf } from './guestStays';
 
@@ -17,7 +17,7 @@ export default function GuestPanel({ guest, standing, today, canDelete, busy, on
         <MdClose size={22} />
       </button>
       <h2 ref={titleRef} tabIndex={-1}>{nameOf(guest)}</h2>
-      {guest.phone && <p className="bk-phone"><a href={`tel:${guest.phone.replace(/[^\d+]/g, '')}`}>{guest.phone}</a></p>}
+      {guest.phone && <p className="bk-phone"><a href={`tel:${guest.phone.replace(/[^\d+]/g, '')}`}>{formatPhone(guest.phone)}</a></p>}
       <p className="bk-home">{guest.email}</p>
       {placeOf(guest) && <p className="bk-home">{placeOf(guest)}</p>}
 

@@ -10,20 +10,20 @@
 
 .rm-count {
   margin-left: 0.125rem;
-  color: #56625c;
+  color: var(--muted);
   font-weight: 400;
 }
 
 .rm-waiting {
   margin: 0 0 1rem;
-  color: #56625c;
+  color: var(--muted);
 }
 
 .bk-page .rm-waiting button {
   padding: 0.25rem;
   border: 0;
   background: none;
-  color: #1f4a37;
+  color: var(--green-dark);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -32,12 +32,12 @@
 .rm-next {
   margin-top: 1.375rem;
   padding-top: 1.375rem;
-  border-top: 1px solid #dfe5e2;
+  border-top: 1px solid var(--line);
 }
 
 .rm-next h3 {
   margin: 0;
-  color: #17211c;
+  color: var(--ink);
   font-size: inherit;
   font-weight: 600;
 }

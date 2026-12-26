@@ -4,7 +4,7 @@ import FormWindow, { Lines, Section, Total } from '../../../../components/forms/
 import { useRooms } from '../../../../context/RoomContext';
 import { useTaxCalculation } from '../../../../hooks/useTaxCalculation';
 import { parseYmd, todayYmdTZ } from '../../../../lib/dates';
-import { formatCountry, formatFCFA, formatPaymentMethod, formatRoomType } from '../../../../lib/formatters';
+import { formatCountry, formatFCFA, formatPaymentMethod, formatPhone, formatRoomType } from '../../../../lib/formatters';
 import { invoiceOf, momentText, statusOf, stayOf } from '../../bookings';
 
 const plural = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
@@ -44,7 +44,7 @@ export default function ViewReservationModal({ reservation, onClose, action }) {
       )}
       <Section title="Client">
         <Lines rows={[
-          ['Téléphone', reservation.guestPhone || '—'],
+          ['Téléphone', formatPhone(reservation.guestPhone) || '—'],
           ['E-mail', reservation.guestEmail || '—'],
           reservation.country && ['Pays', formatCountry(reservation.country)],
           reservation.city && ['Ville', reservation.city],

@@ -4,6 +4,7 @@ import '../reservations/bookings.css';
 import './staff.css';
 import { createStaff, deleteStaff, fetchStaff, updateStaff } from '../../api/staff';
 import { QuestionWindow } from '../../components/forms/FormWindow';
+import { formatPhone } from '../../lib/formatters';
 import { toast } from '../../utils/toast';
 import { reasonOf } from '../reservations/bookings';
 import StaffForm from './StaffForm';
@@ -119,7 +120,7 @@ export default function Staff() {
                 >
                   <span className="bk-name">{nameOf(person)}</span>
                   <span className="st-job">{person.position}</span>
-                  <span className="st-phone">{person.phone}</span>
+                  <span className="st-phone">{formatPhone(person.phone)}</span>
                   <span className="st-state" style={{ '--dot': color }}>{label}</span>
                 </button>
               </li>

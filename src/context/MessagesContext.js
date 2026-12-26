@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
+import useRefresh from '../hooks/useRefresh';
 
 const API_URL = process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || 'http://localhost:8080';
 
@@ -37,15 +38,7 @@ export const MessagesProvider = ({ children }) => {
     }
   }, []);
 
-  useEffect(() => {
-    refreshUnreadCount();
-
-    const intervalId = setInterval(() => {
-      refreshUnreadCount();
-    }, 10000); // Poll every 10 seconds
-
-    return () => clearInterval(intervalId);
-  }, [refreshUnreadCount]);
+  useRefresh(refreshUnreadCount, 60000);
 
   return (
     <MessagesContext.Provider value={{ unreadCount, refreshUnreadCount }}>

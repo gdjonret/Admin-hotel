@@ -1,0 +1,30 @@
+/* The colours of the admin. Use these names rather than new colours. */
+:root {
+  --green: #2d6a4f;        /* main buttons, active tab */
+  --green-dark: #1f4a37;   /* links, main buttons under the mouse */
+  --green-soft: #eaf1ed;   /* chosen line or menu entry */
+
+  --ink: #17211c;
+  --ink-2: #3b4841;        /* labels */
+  --muted: #56625c;
+
+  --page: #f5f7f6;
+  --soft: #f3f6f4;         /* under the mouse, side panels */
+  --white: #ffffff;
+
+  --line: #dfe5e2;
+  --line-soft: #edf1ef;
+  --line-strong: #c5cfca;  /* around fields and buttons */
+
+  --red: #b3281d;
+  --red-dark: #8f1f16;
+  --red-soft: #fbeceb;
+
+  --amber-ink: #5f5334;
+  --amber-line: #eee3cc;
+  --amber-soft: #fffbf2;
+
+  --bar: 70px;             /* height of the top bar */
+  --menu: 240px;
+  --menu-reduced: 68px;
+}

@@ -1,23 +1,11 @@
 import { Navigate } from 'react-router-dom';
+import PageLoading from './PageLoading';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
   
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100vh',
-        fontSize: '18px',
-        color: '#667eea'
-      }}>
-        Chargement...
-      </div>
-    );
-  }
+  if (loading) return <PageLoading />;
   
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
