@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { MdNotifications, MdClose } from 'react-icons/md';
 import http from '../api/http';
 import useRefresh from '../hooks/useRefresh';
+import { withApostrophes } from '../lib/formatters';
 import { toast } from '../utils/toast';
 import useMenu from './useMenu';
 
@@ -121,9 +122,9 @@ const NotificationCenter = () => {
               <li key={id}>
                 <button type="button" className={`nv-new ${isRead ? '' : 'nv-unread'}`} aria-disabled={(isRead && !bookingId) || undefined}
                   title={bookingId ? 'Voir la réservation' : undefined} onClick={() => openNotification({ id, isRead, bookingId })}>
-                  <strong>{title}</strong>
+                  <strong>{withApostrophes(title)}</strong>
                   <span>{timeAgo(createdAt)}</span>
-                  <span>{message}</span>
+                  <span>{withApostrophes(message)}</span>
                 </button>
                 <button type="button" className="nv-icon nv-remove" aria-label={`Supprimer : ${title}`} onClick={() => deleteNotification(id)}>
                   <MdClose size={18} />

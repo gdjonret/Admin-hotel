@@ -8,6 +8,9 @@ export const formatNumber = (value) =>
 /** « 50 000 FCFA » */
 export const formatFCFA = (amount) => `${formatNumber(amount)}${NBSP}FCFA`;
 
+/** The server writes « n'ont » with the straight sign of the keyboard. */
+export const withApostrophes = (text) => String(text || '').replace(/(\p{L})'(?=\p{L})/gu, '$1’');
+
 /** « +235 66 00 00 15 » for a number of Chad; other numbers as they were written. */
 export function formatPhone(number) {
   const chad = String(number || '').replace(/[^\d+]/g, '').match(/^(?:\+|00)?235(\d{2})(\d{2})(\d{2})(\d{2})$/);

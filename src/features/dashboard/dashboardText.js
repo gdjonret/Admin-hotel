@@ -1,6 +1,8 @@
 // French wording for dashboard texts. The server now writes French itself;
 // the patterns cover the English texts older versions still send.
 
+import { withApostrophes } from '../../lib/formatters';
+
 const TITLES = {
   'Room Assignment Needed': 'Chambre à attribuer',
   'Payment Pending': 'Paiement en attente',
@@ -40,7 +42,7 @@ const translate = (patterns, text) => {
 };
 
 export const alertTitle = (title = '') => TITLES[title] || title;
-export const alertMessage = (message = '') => translate(MESSAGES, message);
+export const alertMessage = (message = '') => withApostrophes(translate(MESSAGES, message));
 export const activityText = (description) =>
   description ? translate(ACTIVITIES, description) : 'Activité sans description';
 

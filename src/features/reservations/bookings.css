@@ -538,7 +538,7 @@
   }
 
   .bk-name { order: 1; }
-  .bk-state { order: 2; font-size: 0.875rem; text-align: right; }
+  .bk-row > .bk-state { order: 2; font-size: 0.875rem; text-align: right; }
   .bk-stay { order: 3; font-size: 0.875rem; color: var(--muted); }
   .bk-room { order: 4; font-size: 0.875rem; color: var(--muted); text-align: right; }
 }
